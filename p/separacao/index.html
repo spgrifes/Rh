@@ -368,10 +368,8 @@ function linhaRet(p, tipo){
     ? '<button class="btn green" data-r="entregue" data-p="' + esc(p.pedido) + '">Entregue ao cliente (tirar foto)</button><button class="btn ghost" style="font-size:14px;padding:10px" data-r="desrecebi" data-p="' + esc(p.pedido) + '">Desfazer o recebi</button>'
     : '<button class="btn gold" data-r="recebi" data-p="' + esc(p.pedido) + '">Recebi aqui na loja</button>';
   if (tipo === "entregue" && PERFIL === "retirada") bt = '<button class="btn ghost" style="font-size:14px;padding:10px" data-r="desfazer" data-p="' + esc(p.pedido) + '">Desfazer (voltar para disponível)</button>';
-  if (tipo === "excursao") bt = '<button class="btn gold" data-r="despachado" data-p="' + esc(p.pedido) + '">Despachado</button>';
-  if (tipo === "despachado") { info = '<span class="c" style="display:block;color:#1b6b34;font-weight:700">✔ Despachado em ' + esc(p.despachado_em || "") + (p.despachado_por ? ' · ' + esc(p.despachado_por) : '') + '</span>'; bt = '<button class="btn ghost" style="font-size:14px;padding:10px" data-r="desdespachado" data-p="' + esc(p.pedido) + '">Desfazer despachado</button>'; }
   var er = p.erro ? '<div class="err">' + esc(p.erro) + '</div>' : '';
-  return '<div class="card" style="margin-bottom:10px"><b style="font-size:20px">#' + esc(p.pedido) + '</b>' + (p.pecas ? ' <span class="tag">' + esc(p.pecas) + ' peça(s)</span>' : '') + (tipo === "excursao" ? ' <span class="tag" style="background:#e6dcff;color:#4b22b5">Excursão</span>' + (p.separado ? ' <span class="tag" style="background:#d6f0dc;color:#1b6b34">Já separado</span>' : ' <span class="tag" style="background:#fff3cd;color:#8a6500">Ainda separando</span>') : '') + (tipo === "aguardando" ? (p.separado ? ' <span class="tag" style="background:#d6f0dc;color:#1b6b34">Já separado</span>' : ' <span class="tag" style="background:#fff3cd;color:#8a6500">Ainda separando</span>') : '') + '<b style="display:block;font-size:18px;margin-top:4px;color:#111">' + esc(p.cliente || "") + '</b>' + (p.compra ? '<span class="c" style="display:block">Compra em ' + esc(p.compra) + '</span>' : '') + st + info + er + bt + '</div>';
+  return '<div class="card" style="margin-bottom:10px"><b style="font-size:20px">#' + esc(p.pedido) + '</b>' + (p.pecas ? ' <span class="tag">' + esc(p.pecas) + ' peça(s)</span>' : '') + (p.tipo === "excursao" ? ' <span class="tag" style="background:#e6dcff;color:#4b22b5">Excursão</span>' : '') + (tipo === "aguardando" ? (p.separado ? ' <span class="tag" style="background:#d6f0dc;color:#1b6b34">Já separado</span>' : ' <span class="tag" style="background:#fff3cd;color:#8a6500">Ainda separando</span>') : '') + '<b style="display:block;font-size:18px;margin-top:4px;color:#111">' + esc(p.cliente || "") + '</b>' + (p.compra ? '<span class="c" style="display:block">Compra em ' + esc(p.compra) + '</span>' : '') + st + info + er + bt + '</div>';
 }
 var RET_Q = "", RET_J = null;
 function semAcento(t){ return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
@@ -382,20 +380,15 @@ function filtraRet(lista){
 function pintarRet(j){
   RET_J = j;
   var foco = document.activeElement && document.activeElement.id === "bq", pos = foco ? document.activeElement.selectionStart : 0;
-  var exc = filtraRet(j.excursao || []), desp = filtraRet(j.despachados || []);
   var aguard = filtraRet(j.aguardando || []), prontos = filtraRet(j.prontos || []), entr = filtraRet(j.entregues || []);
   var busca = '<input id="bq" type="search" inputmode="search" autocomplete="off" placeholder="Buscar pelo número do pedido ou nome" value="' + esc(RET_Q) + '" style="width:100%;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #d9b44a;border-radius:12px;margin-bottom:12px">';
   var h = '<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn gold" id="at" style="margin:0">Atualizar</button></div>' + busca;
   if (PERFIL !== "retirada") {
     h = '<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn" id="vt" style="margin:0">Voltar</button><button class="btn gold" id="at" style="margin:0">Atualizar</button></div>' + busca;
-    h += '<h2>Envia pra loja: marcar disponível para retirar (' + aguard.length + ')</h2>';
+    h += '<h2>Envia pra loja ou excursão: marcar disponível para retirar (' + aguard.length + ')</h2>';
     if (!aguard.length) h += '<div class="vazio">Nenhum.</div>';
     aguard.forEach(function(p){ h += linhaRet(p, "aguardando"); });
   }
-  h += '<h2>Excursão: despachar (' + exc.length + ')</h2>';
-  if (!exc.length) h += '<div class="vazio">Nenhum.</div>';
-  exc.forEach(function(p){ h += linhaRet(p, "excursao"); });
-  if (desp.length) { h += '<h2>Despachados hoje (' + desp.length + ')</h2>'; desp.forEach(function(p){ h += linhaRet(p, "despachado"); }); }
   h += '<h2>Disponíveis para o cliente retirar (' + prontos.length + ')</h2>';
   if (!prontos.length) h += '<div class="vazio">Nenhum.</div>';
   prontos.forEach(function(p){ h += linhaRet(p, "pronto"); });
@@ -412,12 +405,6 @@ function pintarRet(j){
       if (acao === "entregue") { tirarFoto(ped, b); return; }
       if (acao === "recebi" || acao === "desrecebi") {
         if (acao === "desrecebi" && !confirm("Desfazer o recebi do pedido " + ped + "?")) return;
-        b.disabled = true; b.innerHTML = '<span class="spin"></span>Salvando...';
-        chamarR(acao, { pedido: ped }).then(function(r){ if (!r.ok) alert(r.erro || "Não deu certo. Tente de novo."); carregarRet(false); });
-        return;
-      }
-      if (acao === "despachado" || acao === "desdespachado") {
-        if (!confirm(acao === "despachado" ? "Marcar o pedido " + ped + " como DESPACHADO (saiu com a excursão/motoboy)?" : "Desfazer o despachado do pedido " + ped + "?")) return;
         b.disabled = true; b.innerHTML = '<span class="spin"></span>Salvando...';
         chamarR(acao, { pedido: ped }).then(function(r){ if (!r.ok) alert(r.erro || "Não deu certo. Tente de novo."); carregarRet(false); });
         return;
