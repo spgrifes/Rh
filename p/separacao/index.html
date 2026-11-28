@@ -174,8 +174,13 @@ function pintarLista(j){
   LJ = j;
   var foco = document.activeElement && document.activeElement.id === "lq", pos = foco ? document.activeElement.selectionStart : 0;
   var atr = filtraLista(j.atrasados), fal = filtraLista(j.faltando), pen = filtraLista(j.pendentes), con = filtraLista(j.concluidos);
+  var ehP = function(x){ return x.prioridade === "retirada" || x.prioridade === "excursao"; };
+  var pesoP = function(x){ return x.prioridade === "retirada" ? 0 : 1; };
+  var top = fal.concat(pen, con).filter(ehP).sort(function(a, b){ return pesoP(a) - pesoP(b); });
+  fal = fal.filter(function(x){ return !ehP(x); }); pen = pen.filter(function(x){ return !ehP(x); }); con = con.filter(function(x){ return !ehP(x); });
   var h = '<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn gold" id="at" style="margin:0">Atualizar</button></div><button class="btn green" id="rt" style="margin:0 0 12px">Envia pra loja</button>';
   h += '<input id="lq" type="search" inputmode="search" autocomplete="off" placeholder="Buscar pelo número do pedido ou nome" value="' + esc(LQ) + '" style="width:100%;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #d9b44a;border-radius:12px;margin-bottom:12px">';
+  if (top.length) { h += '<h2>Retirada em mãos e excursão (' + top.length + ')</h2>'; top.forEach(function(p){ h += linha(p); }); }
   if (atr.length) h += blocoAtrasados(atr);
   if (fal.length) { h += '<h2>Faltou peça (' + fal.length + ')</h2>'; fal.forEach(function(p){ h += linha(p); }); }
   h += '<h2>Para separar (' + pen.length + ')</h2>';
