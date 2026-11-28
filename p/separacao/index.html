@@ -165,22 +165,34 @@ function mostrarOcup(){
   var el = document.getElementById("ocup"); if (!el) return;
   el.innerHTML = OCUP ? '<div class="aviso info"><span class="bolinha"></span><b>' + esc(OCUP.nome) + '</b> está separando este pedido desde ' + esc(OCUP.desde || "") + '.</div>' : "";
 }
+var LQ = "", LJ = null;
+function filtraLista(l){
+  var q = semAcento(LQ).trim(); if (!q || !Array.isArray(l)) return l || [];
+  return l.filter(function(p){ return semAcento(p.pedido + " " + (p.cliente || "")).indexOf(q) >= 0; });
+}
 function pintarLista(j){
+  LJ = j;
+  var foco = document.activeElement && document.activeElement.id === "lq", pos = foco ? document.activeElement.selectionStart : 0;
+  var atr = filtraLista(j.atrasados), fal = filtraLista(j.faltando), pen = filtraLista(j.pendentes), con = filtraLista(j.concluidos);
   var h = '<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn gold" id="at" style="margin:0">Atualizar</button></div><button class="btn green" id="rt" style="margin:0 0 12px">Envia pra loja</button>';
-  if (Array.isArray(j.atrasados) && j.atrasados.length) h += blocoAtrasados(j.atrasados);
-  if (j.faltando && j.faltando.length) { h += '<h2>Faltou peça (' + j.faltando.length + ')</h2>'; j.faltando.forEach(function(p){ h += linha(p); }); }
-  h += '<h2>Para separar (' + j.pendentes.length + ')</h2>';
-  if (!j.pendentes.length) h += '<div class="vazio">Nenhum pedido esperando. Bom trabalho!</div>';
-  j.pendentes.forEach(function(p){ h += linha(p); });
-  if (j.concluidos.length) { h += '<h2>Separados recentes</h2>'; j.concluidos.forEach(function(p){ h += linha(p); }); }
+  h += '<input id="lq" type="search" inputmode="search" autocomplete="off" placeholder="Buscar pelo número do pedido ou nome" value="' + esc(LQ) + '" style="width:100%;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #d9b44a;border-radius:12px;margin-bottom:12px">';
+  if (atr.length) h += blocoAtrasados(atr);
+  if (fal.length) { h += '<h2>Faltou peça (' + fal.length + ')</h2>'; fal.forEach(function(p){ h += linha(p); }); }
+  h += '<h2>Para separar (' + pen.length + ')</h2>';
+  if (!pen.length) h += '<div class="vazio">' + (LQ.trim() ? 'Nenhum pedido encontrado nesta lista.' : 'Nenhum pedido esperando. Bom trabalho!') + '</div>';
+  pen.forEach(function(p){ h += linha(p); });
+  if (con.length) { h += '<h2>Separados recentes</h2>'; con.forEach(function(p){ h += linha(p); }); }
   app.innerHTML = h;
-  var dt = app.querySelector("details.atr"); if (dt) dt.addEventListener("toggle", function(){ window.ATR_AB = dt.open; });
+  var dt = app.querySelector("details.atr"); if (dt) dt.addEventListener("toggle", function(){ if (!LQ.trim()) window.ATR_AB = dt.open; });
   document.getElementById("at").onclick = function(){ this.textContent = "Atualizando..."; telaLista(); };
   document.getElementById("rt").onclick = telaRetirada;
+  var lq = document.getElementById("lq");
+  lq.oninput = function(){ LQ = lq.value; pintarLista(LJ); };
+  if (foco) { lq.focus(); try { lq.setSelectionRange(pos, pos); } catch(e){} }
   Array.prototype.forEach.call(app.querySelectorAll("[data-p]"), function(el){ el.onclick = function(){ telaPedido(el.getAttribute("data-p")); }; });
 }
 function blocoAtrasados(l){
-  var h = '<details class="atr"' + (window.ATR_AB ? ' open' : '') + '><summary><span>🚨 ATRASADOS DE DIAS ATRÁS (' + l.length + ')</span><span class="seta">▼</span></summary>';
+  var h = '<details class="atr"' + ((window.ATR_AB || LQ.trim()) ? ' open' : '') + '><summary><span>🚨 ATRASADOS DE DIAS ATRÁS (' + l.length + ')</span><span class="seta">▼</span></summary>';
   h += '<div class="aviso-atr">NÃO SEPARAR DE NOVO! Estes pedidos são de dias atrás: a etiqueta já foi feita, mas o pacote ainda não foi postado nos Correios. Procure o pacote já separado e leve aos Correios hoje. Se não achar o pacote, avise a Nara.</div>';
   l.forEach(function(p){
     var a = p.alerta || {};
