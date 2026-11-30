@@ -41,6 +41,10 @@ input[type=text],input[type=password]{width:100%;font-size:18px;padding:14px;bor
 .atr-item .c{display:block;font-size:14px;color:#555;margin-top:2px}
 .atr-item .d{display:inline-block;margin-top:6px;background:#e10600;color:#fff;border-radius:8px;padding:3px 8px;font-size:13px;font-weight:800}
 .atr-item .s{display:block;margin-top:6px;font-size:13px;color:#333}
+.atr-h{margin:6px 12px 6px;padding:8px 12px;border-radius:10px;font-size:14px;font-weight:800;letter-spacing:.2px}
+.atr-h.sep{background:#0b7a3b;color:#fff}
+.atr-h.falta{background:#ffb703;color:#3d2a00;margin-top:14px}
+.atr-item.ok{border-left-color:#0b7a3b}
 h2{font-size:15px;margin:18px 2px 8px;color:#444;text-transform:uppercase;letter-spacing:.6px}
 .item{padding:10px 0;border-bottom:1px solid #eee;font-size:16px}
 .item:last-child{border:0}
@@ -197,16 +201,41 @@ function pintarLista(j){
   Array.prototype.forEach.call(app.querySelectorAll("[data-p]"), function(el){ el.onclick = function(){ telaPedido(el.getAttribute("data-p")); }; });
 }
 function blocoAtrasados(l){
+  var jaSep = l.filter(function(p){ return p.alerta && p.alerta.separado; });
+  var falta = l.filter(function(p){ return !(p.alerta && p.alerta.separado); });
   var h = '<details class="atr"' + ((window.ATR_AB || LQ.trim()) ? ' open' : '') + '><summary><span>🚨 ATRASADOS DE DIAS ATRÁS (' + l.length + ')</span><span class="seta">▼</span></summary>';
-  h += '<div class="aviso-atr">NÃO SEPARAR DE NOVO! Estes pedidos são de dias atrás: a etiqueta já foi feita, mas o pacote ainda não foi postado nos Correios. Procure o pacote já separado e leve aos Correios hoje. Se não achar o pacote, avise a Nara.</div>';
-  l.forEach(function(p){
-    var a = p.alerta || {};
-    h += '<div class="atr-item"><b>#' + esc(p.pedido) + '</b><span class="c">' + esc(p.cliente || "") + '</span>';
-    h += '<span class="d">' + (p.compra ? 'Compra em <b>' + esc(p.compra) + '</b> · ' : '') + 'Etiqueta de ' + esc(a.etiqueta || "") + ' · há ' + esc(a.dias) + ' dias sem postar</span>';
-    if (a.codigo) h += '<span class="s">Rastreio: <b style="font-size:14px">' + esc(a.codigo) + '</b></span>';
-    if (!p.retirada) { var eu = API.replace("separacao-site","separacao-etiqueta") + '?p=' + encodeURIComponent(p.pedido) + '&t=' + encodeURIComponent(TOKEN); h += '<a class="btn gold" style="display:block;text-align:center;text-decoration:none;margin:8px 0" target="_blank" rel="noopener" href="' + eu + '">Imprimir etiqueta dos Correios</a>'; }
-    h += '<span class="s">' + (a.separado ? 'Já separado' + (a.separou ? ' por ' + esc(a.separou) : '') + (a.separou_em ? ' em ' + esc(a.separou_em) : '') + ': é só achar o pacote.' : 'Sem registro de separação no Play: conferir na prateleira antes de separar.') + '</span></div>';
-  });
+  function etiq(p){
+    if (p.retirada) return "";
+    var eu = API.replace("separacao-site","separacao-etiqueta") + '?p=' + encodeURIComponent(p.pedido) + '&t=' + encodeURIComponent(TOKEN);
+    return '<a class="btn gold" style="display:block;text-align:center;text-decoration:none;margin:8px 0" target="_blank" rel="noopener" href="' + eu + '">Imprimir etiqueta dos Correios</a>';
+  }
+  function cabeca(p, a){
+    return '<b>#' + esc(p.pedido) + '</b><span class="c">' + esc(p.cliente || "") + '</span>' +
+      '<span class="d">Etiqueta de ' + esc(a.etiqueta || "") + ' · há ' + esc(a.dias) + ' dias sem postar</span>' +
+      (a.codigo ? '<span class="s">Rastreio: <b style="font-size:14px">' + esc(a.codigo) + '</b></span>' : '');
+  }
+  // 1) JÁ SEPARADOS: só falta postar. Só a etiqueta (sem dados da compra).
+  if (jaSep.length) {
+    h += '<h3 class="atr-h sep">JÁ SEPARADOS, FALTA POSTAR (' + jaSep.length + ')</h3>';
+    h += '<div class="aviso-atr">NÃO SEPARAR DE NOVO! O pacote já foi separado e a etiqueta já foi feita. Procure o pacote e leve aos Correios hoje. Se não achar, avise a Nara.</div>';
+    jaSep.forEach(function(p){
+      var a = p.alerta || {};
+      h += '<div class="atr-item ok">' + cabeca(p, a) + etiq(p);
+      h += '<span class="s"><b>Já separado' + (a.separou ? ' por ' + esc(a.separou) : '') + (a.separou_em ? ' em ' + esc(a.separou_em) : '') + '.</b> É só achar o pacote.</span></div>';
+    });
+  }
+  // 2) AINDA FALTA SEPARAR: precisa dos dados da compra (abre o pedido) + etiqueta.
+  if (falta.length) {
+    h += '<h3 class="atr-h falta">AINDA FALTA SEPARAR (' + falta.length + ')</h3>';
+    h += '<div class="aviso-atr">Sem registro de separação no Play. Confira primeiro na prateleira se o pacote já não está separado. Se não estiver, toque em "Ver o pedido" para ver o que separar.</div>';
+    falta.forEach(function(p){
+      var a = p.alerta || {};
+      h += '<div class="atr-item">' + cabeca(p, a);
+      if (p.compra) h += '<span class="s">Compra em <b>' + esc(p.compra) + '</b></span>';
+      h += '<button class="btn" data-p="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0">Ver o pedido (o que separar)</button>';
+      h += etiq(p) + '</div>';
+    });
+  }
   return h + '<div style="height:4px"></div></details>';
 }
 function linha(p){
