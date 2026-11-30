@@ -97,7 +97,7 @@ function chamar(acao, corpo, form){
   if (TOKEN) opts.headers["Authorization"] = "Bearer " + TOKEN;
   if (form) { opts.body = form; }
   else { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(corpo || {}); }
-  var base = (acao==="lista"||acao==="detalhe"||acao==="faltou"||acao==="presenca"||acao==="sair") ? API2 : API;
+  var base = (acao==="lista"||acao==="detalhe"||acao==="faltou"||acao==="ja_separado"||acao==="desfazer_ja_separado"||acao==="presenca"||acao==="sair") ? API2 : API;
   return fetch(base + "?a=" + acao, opts).then(function(r){
     return r.json().catch(function(){ return { ok:false, erro:"Resposta inesperada" }; }).then(function(j){
       if (r.status === 401 && j.erro === "sessao") { sairLogin(); }
@@ -199,6 +199,8 @@ function pintarLista(j){
   lq.oninput = function(){ LQ = lq.value; pintarLista(LJ); };
   if (foco) { lq.focus(); try { lq.setSelectionRange(pos, pos); } catch(e){} }
   Array.prototype.forEach.call(app.querySelectorAll("[data-p]"), function(el){ el.onclick = function(){ telaPedido(el.getAttribute("data-p")); }; });
+  Array.prototype.forEach.call(app.querySelectorAll("[data-ja]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); if (!confirm("Confirmar que este pedido já está separado e com a etiqueta colada?")) return; el.disabled = true; el.textContent = "Salvando..."; chamar("ja_separado", { pedido: el.getAttribute("data-ja") }).then(function(j){ if (j && j.ok) { guardar("sep_lista",""); telaLista(); } else { el.disabled = false; el.textContent = "Já está separado e etiquetado"; alert((j && j.erro) || "Não consegui salvar. Tente de novo."); } }); }; });
+  Array.prototype.forEach.call(app.querySelectorAll("[data-des]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); if (!confirm("Desfazer a confirmação deste pedido?")) return; el.disabled = true; chamar("desfazer_ja_separado", { pedido: el.getAttribute("data-des") }).then(function(){ guardar("sep_lista",""); telaLista(); }); }; });
 }
 function blocoAtrasados(l){
   var jaSep = l.filter(function(p){ return p.alerta && p.alerta.separado; });
@@ -221,18 +223,19 @@ function blocoAtrasados(l){
     jaSep.forEach(function(p){
       var a = p.alerta || {};
       h += '<div class="atr-item ok">' + cabeca(p, a) + etiq(p);
-      h += '<span class="s"><b>Já separado' + (a.separou ? ' por ' + esc(a.separou) : '') + (a.separou_em ? ' em ' + esc(a.separou_em) : '') + '.</b> É só achar o pacote.</span></div>';
+      h += '<span class="s"><b>Já separado' + (a.separou ? ' por ' + esc(a.separou) : '') + (a.separou_em ? ' em ' + esc(a.separou_em) : '') + (a.manual ? ' (confirmado pela equipe, sem fotos)' : '') + '.</b> É só achar o pacote.</span>' + (a.manual ? '<button class="btn" data-des="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0;background:#eee;color:#333">Desfazer confirmação</button>' : '') + '</div>';
     });
   }
   // 2) AINDA FALTA SEPARAR: precisa dos dados da compra (abre o pedido) + etiqueta.
   if (falta.length) {
-    h += '<h3 class="atr-h falta">AINDA FALTA SEPARAR (' + falta.length + ')</h3>';
+    h += '<h3 class="atr-h falta">SEM REGISTRO DE SEPARAÇÃO NO PLAY (' + falta.length + ')</h3>';
     h += '<div class="aviso-atr">Sem registro de separação no Play. Confira primeiro na prateleira se o pacote já não está separado. Se não estiver, toque em "Ver o pedido" para ver o que separar.</div>';
     falta.forEach(function(p){
       var a = p.alerta || {};
       h += '<div class="atr-item">' + cabeca(p, a);
       if (p.compra) h += '<span class="s">Compra em <b>' + esc(p.compra) + '</b></span>';
       h += '<button class="btn" data-p="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0">Ver o pedido (o que separar)</button>';
+      h += '<button class="btn" data-ja="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0;background:#0b7a3b;color:#fff">Já está separado e etiquetado</button>';
       h += etiq(p) + '</div>';
     });
   }
