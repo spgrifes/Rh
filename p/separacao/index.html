@@ -223,7 +223,7 @@ function blocoAtrasados(l){
     jaSep.forEach(function(p){
       var a = p.alerta || {};
       h += '<div class="atr-item ok">' + cabeca(p, a) + etiq(p);
-      h += '<span class="s"><b>Já separado' + (a.separou ? ' por ' + esc(a.separou) : '') + (a.separou_em ? ' em ' + esc(a.separou_em) : '') + (a.manual ? ' (confirmado pela equipe, sem fotos)' : '') + '.</b> É só achar o pacote.</span>' + (a.manual ? '<button class="btn" data-des="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0;background:#eee;color:#333">Desfazer confirmação</button>' : '') + '</div>';
+      h += '<span class="s"><b>Já separado' + (a.separou ? ' por ' + esc(a.separou) : '') + (a.separou_em ? ' em ' + esc(a.separou_em) : '') + (a.manual ? ' (confirmado pela equipe, sem fotos)' : '') + '.</b></span>' + (a.manual ? '<button class="btn" data-des="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0;background:#eee;color:#333">Desfazer confirmação</button>' : '') + '</div>';
     });
   }
   // 2) AINDA FALTA SEPARAR: precisa dos dados da compra (abre o pedido) + etiqueta.
