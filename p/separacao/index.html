@@ -191,7 +191,9 @@ function pintarLista(j){
   if (!pen.length) h += '<div class="vazio">' + (LQ.trim() ? 'Nenhum pedido encontrado nesta lista.' : 'Nenhum pedido esperando. Bom trabalho!') + '</div>';
   pen.forEach(function(p){ h += linha(p); });
   if (con.length) { h += '<h2>Separados recentes</h2>'; con.forEach(function(p){ h += linha(p); }); }
+  h += blocoAcomp(filtraLista(j.acompanhamento));
   app.innerHTML = h;
+  var da = app.querySelector("details.acomp"); if (da) da.addEventListener("toggle", function(){ if (!LQ.trim()) window.ACO_AB = da.open; });
   var dt = app.querySelector("details.atr"); if (dt) dt.addEventListener("toggle", function(){ if (!LQ.trim()) window.ATR_AB = dt.open; });
   document.getElementById("at").onclick = function(){ this.textContent = "Atualizando..."; telaLista(); };
   document.getElementById("rt").onclick = telaRetirada;
@@ -201,6 +203,19 @@ function pintarLista(j){
   Array.prototype.forEach.call(app.querySelectorAll("[data-p]"), function(el){ el.onclick = function(){ telaPedido(el.getAttribute("data-p")); }; });
   Array.prototype.forEach.call(app.querySelectorAll("[data-ja]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); if (!confirm("Confirmar que este pedido já está separado e com a etiqueta colada?")) return; el.disabled = true; el.textContent = "Salvando..."; chamar("ja_separado", { pedido: el.getAttribute("data-ja") }).then(function(j){ if (j && j.ok) { guardar("sep_lista",""); telaLista(); } else { el.disabled = false; el.textContent = "Já está separado e etiquetado"; alert((j && j.erro) || "Não consegui salvar. Tente de novo."); } }); }; });
   Array.prototype.forEach.call(app.querySelectorAll("[data-des]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); if (!confirm("Desfazer a confirmação deste pedido?")) return; el.disabled = true; chamar("desfazer_ja_separado", { pedido: el.getAttribute("data-des") }).then(function(){ guardar("sep_lista",""); telaLista(); }); }; });
+}
+var SIT = [["etiqueta_expirada","Etiqueta vencida, nunca postado","#c0392b"],["nao_postado","Etiqueta feita e não postado","#d98c00"],["sem_etiqueta","Pago e sem etiqueta","#d98c00"],["problema_entrega","Problema na entrega","#c0392b"],["esperando_cliente_agencia","Esperando o cliente na agência","#9b7edc"],["parado","Parado nos Correios","#c0392b"],["retirada_pendente","Retirada paga, não saiu do status","#d98c00"],["aguardando_retirada_loja","Disponível para retirada","#2e8b57"],["retirada_recente","Retirada (recente)","#2e8b57"],["pago_recente","Pago há menos de 1 dia","#555"],["etiqueta_recente","Etiqueta feita (recente)","#555"],["em_transito","A caminho do cliente","#2e7bd6"],["entregue","Entregue","#2e8b57"],["concluido","Concluído no site","#2e8b57"]];
+function blocoAcomp(l){
+  if (!l || !l.length) return "";
+  var ab = (window.ACO_AB || LQ.trim()) ? " open" : "";
+  var h = '<details class="acomp"' + ab + ' style="margin-top:18px"><summary style="font-size:20px;font-weight:700;cursor:pointer;padding:10px 0">Acompanhamento de todos os pagos (' + l.length + ')</summary>';
+  SIT.forEach(function(g){
+    var x = l.filter(function(r){ return r.situacao === g[0]; });
+    if (!x.length) return;
+    h += '<h3 style="margin:14px 0 6px;color:' + g[2] + '">' + g[1] + ' (' + x.length + ')</h3>';
+    x.forEach(function(r){ h += '<div data-p="' + esc(r.pedido) + '" style="background:#fff;border-left:6px solid ' + g[2] + ';border-radius:10px;padding:10px 12px;margin:6px 0;font-size:16px"><b>#' + esc(r.pedido) + '</b> ' + esc(r.cliente || "") + '<div style="font-size:14px;color:#666">' + (r.pago ? 'pago ' + esc(r.pago) : '') + (r.codigo ? ' · ' + esc(r.codigo) : '') + '</div></div>'; });
+  });
+  return h + '</details>';
 }
 function blocoAtrasados(l){
   var jaSep = l.filter(function(p){ return p.alerta && p.alerta.separado; });
