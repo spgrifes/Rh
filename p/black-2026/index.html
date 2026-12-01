@@ -130,7 +130,7 @@ function historico(h){
 
 function variacao(a,b){if(!b)return '';const p=Math.round(100*(a-b)/b);return `<em class="${p>=0?'up':'down'}">${p>=0?'▲':'▼'} ${Math.abs(p)}% vs antes</em>`}
 
-let D=null,aba='black';
+let D=null,aba='final';
 function render(){
   const r=D.resumo,dias=D.dias||[],fx=D.faixas||[],dec=D.decisoes||{};
   $('#sub').textContent=`Site spgrifes.com.br · 24 a 30/11 · atualizado ${D.atualizado}`;
@@ -139,7 +139,7 @@ function render(){
   const nomesF=['1 peça','2 peças','3 peças','4 a 5','6 ou mais'],coresF=['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)'];
   const somaF=k=>dias.reduce((a,d)=>a+(d[k]||0),0);
   const fBlack=[somaF('f1'),somaF('f2'),somaF('f3'),somaF('f45'),somaF('f6')];
-  let h=`<div class="tabs"><button data-a="black" class="${aba==='black'?'on':''}">Black</button><button data-a="lucro" class="${aba==='lucro'?'on':''}">O que dá mais lucro</button><button data-a="dec" class="${aba==='dec'?'on':''}">Decisões</button></div>`;
+  let h=`<div class="tabs"><button data-a="black" class="${aba==='black'?'on':''}">Black</button><button data-a="lucro" class="${aba==='lucro'?'on':''}">O que dá mais lucro</button><button data-a="dec" class="${aba==='dec'?'on':''}">Decisões</button><button data-a="final" class="${aba==='final'?'on':''}">Relatório final</button></div>`;
   if(aba==='black'){
     h+=`<div class="kpis">
       <div class="kpi"><small>Pedidos pagos na Black</small><b>${N(r.black_ped)}</b>${variacao(r.black_ped/bd,r.antes_ped/ad)}<em> · por dia</em></div>
@@ -185,6 +185,36 @@ function render(){
       ${historico(D.hist||[])}</div>
     <div class="card full"><h2>Tabela por tamanho de pedido</h2>
       <div class="tw"><table><tr><th>Peças</th><th>Pedidos<br>antes</th><th>Lucro por<br>pedido antes</th><th>Pedidos<br>Black</th><th>Lucro por<br>pedido Black</th><th>Margem</th></tr>${fx.map((f,i)=>`<tr><td>${fc[i]}</td><td>${f.antes_ped}</td><td>${f.antes_ped?R(f.antes_lucro_ped):'—'}</td><td>${f.black_ped}</td><td>${f.black_ped?R(f.black_lucro_ped):'—'}</td><td>${f.margem}%</td></tr>`).join('')}</table></div></div>
+    </div>`;
+  } else if(aba==='final'){
+    h+=`<div class="kpis">
+      <div class="kpi"><small>Pedidos pagos (24 a 30/11)</small><b>527</b><em class="up">▲ 97% vs semana anterior (267)</em></div>
+      <div class="kpi"><small>Faturamento</small><b>R$ 212.960</b><em class="up">▲ 56% vs semana anterior (R$ 136.170)</em></div>
+      <div class="kpi"><small>Lucro estimado nas peças</small><b>R$ 58.101</b><em>margem 30%, igual a antes</em></div>
+      <div class="kpi"><small>Ticket médio</small><b>R$ 404</b><em class="down">▼ antes era R$ 460</em></div>
+      <div class="kpi"><small>Frete grátis dado (SP acima de R$ 499)</small><b>40 pedidos</b><em>custo estimado ~R$ 1.400</em></div>
+    </div><div class="grid">
+    <div class="card full dec"><h2>Como foi <span class="tag">fechado em 01/12</span></h2><ol>
+      <li><b>Deu certo no volume.</b> Quase o dobro de pedidos e R$ 30 mil por dia, contra R$ 13 mil por dia nas 5 semanas antes. Melhor dia: 27/11 (98 pedidos, R$ 45.763). O último dia (30/11) também foi forte: 93 pedidos.</li>
+      <li><b>A margem não caiu.</b> Ficou em 30%, igual a antes. As peças em promoção foram uma parte pequena das vendas: os mais vendidos foram peças no preço normal (Gola Polo Lacoste, camisetas Ralph Lauren e Tommy). A Black trouxe gente, e essa gente comprou o catálogo normal.</li>
+      <li><b>Pedido de 1 e 2 peças quase não dá lucro.</b> Foram 156 pedidos (30% do total), mas só R$ 5 mil de lucro (9%). O pedido de 1 peça deixa uns R$ 20, e o de 2 peças uns R$ 42, antes de taxa do cartão, embalagem e etiqueta. Já o pedido de 6 peças ou mais foi 29% dos pedidos e 62% do lucro (R$ 234 por pedido).</li>
+      <li><b>Erros que custaram:</b> promoções no começo com lucro de só R$ 10 por peça (corrigido em 27/11 para mínimo de R$ 20); a arte "site todo" sem ser o site todo (corrigida com o cupom de 5%: 8 pedidos, R$ 211 de desconto); 30 pagamentos recusados; o SendFlow travou em 30/11 e o Gustavo mandou na mão.</li>
+    </ol></div>
+    <div class="card dec"><h2>Frete grátis: vantagem e desvantagem</h2>
+      <h3>Vantagens</h3><ol>
+      <li>Ajuda a vender e a chamar atenção nas artes.</li>
+      <li>Saiu barato: cerca de R$ 1.400 nos 40 pedidos de SP acima de R$ 499, uns 2% do lucro da Black.</li></ol>
+      <h3>Desvantagens</h3><ol>
+      <li>Quase não puxou o ticket. Os pedidos de SP acima de R$ 499 passaram de 7% para 9% do total. Não apareceu fila de pedidos logo acima de R$ 499, que seria o sinal de cliente completando o carrinho para ganhar o frete.</li>
+      <li>Em SP quase todo mundo já tem saída barata: retirada na loja e excursão de graça, e Correios a uns R$ 22 em média.</li>
+      <li>Fora de SP sairia caro, e é lá que estão os pedidos maiores (ticket de R$ 477 contra R$ 282 em SP).</li></ol></div>
+    <div class="card dec"><h2>Minha recomendação</h2><ol>
+      <li><b>Não manter o frete grátis fixo.</b> Ele ficou desligado desde 01/12 e pode continuar assim.</li>
+      <li><b>Usar o frete grátis como arma de campanha:</b> só em datas certas (Natal, fim de semana de queima) e com valor acima do ticket, por exemplo SP acima de R$ 599, para puxar o cliente a pôr mais uma peça.</li>
+      <li><b>Manter a compra mínima de 3 peças.</b> Pedido de 1 peça não paga o trabalho de separar, embalar e etiquetar.</li>
+      <li><b>Repetir o que funcionou:</b> uma oferta por dia com arte e link direto, envio no grupo nos três horários e o kit cueca no carrinho.</li>
+      <li><b>Próxima promoção:</b> sentar na segunda para ver o que ainda está parado (jaqueta, Lacoste peruana, regata Nike) e decidir a queima com lucro mínimo de R$ 20 por peça.</li></ol>
+      <p class="d" style="margin-top:8px">Custo do frete grátis estimado pela média do frete que clientes de SP pagaram em pedidos parecidos (R$ 34). O lucro não desconta taxa do cartão, embalagem, frete grátis nem custo fixo.</p></div>
     </div>`;
   } else {
     const L=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join('');
