@@ -257,11 +257,15 @@ function blocoAtrasados(l){
   }
   return h + '<div style="height:4px"></div></details>';
 }
+function prob(p){
+  if (!p.problema) return "";
+  return '<span style="display:block;margin-top:8px;padding:10px;border-radius:10px;background:#fdecea;border:2px solid #c0392b;color:#7a1f14;font-size:15px;line-height:1.35"><b>⚠️ PROBLEMA NA ETIQUETA</b><br>' + esc(p.problema.texto) + (p.problema.zap ? '<br><a href="' + esc(p.problema.zap) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="display:inline-block;margin-top:6px;padding:8px 12px;background:#0b7a3b;color:#fff;border-radius:8px;text-decoration:none;font-weight:700">Chamar o cliente no WhatsApp</a>' : '') + '</span>';
+}
 function linha(p){
   var oc = p.ocupado ? '<span class="sep-oc"><span class="bolinha"></span>' + (p.ocupado.eu ? 'Você está separando' : esc(p.ocupado.nome) + ' separando') + '</span>' : '';
   var pr = p.prioridade, ex = pr === "excursao" ? " exc" : "";
   var tg = pr ? '<span class="prio-tag' + ex + '">' + (pr === "retirada" ? "RETIRADA EM MÃOS · SEPARAR PRIMEIRO" : "EXCURSÃO · SEPARAR PRIMEIRO") + '</span><br>' : '';
-  return '<button class="pedido' + (pr ? " prio" + ex : "") + '" data-p="' + esc(p.pedido) + '"><div>' + tg + '<b>#' + esc(p.pedido) + '</b><span class="c">' + esc(p.cliente || "") + (p.fotos ? ' · ' + p.fotos + ' foto(s)' : '') + '</span>' + (p.compra ? '<span class="c" style="display:block">Compra em ' + esc(p.compra) + '</span>' : '') + oc + '</div><span class="tag ' + esc(p.status) + '">' + esc(ROTULO[p.status] || p.status) + '</span></button>';
+  return '<button class="pedido' + (pr ? " prio" + ex : "") + '" data-p="' + esc(p.pedido) + '"><div>' + tg + '<b>#' + esc(p.pedido) + '</b><span class="c">' + esc(p.cliente || "") + (p.fotos ? ' · ' + p.fotos + ' foto(s)' : '') + '</span>' + (p.compra ? '<span class="c" style="display:block">Compra em ' + esc(p.compra) + '</span>' : '') + prob(p) + oc + '</div><span class="tag ' + esc(p.status) + '">' + esc(ROTULO[p.status] || p.status) + '</span></button>';
 }
 
 /* ---------- pedido ---------- */
