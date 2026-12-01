@@ -673,8 +673,9 @@ function render(){
   const vend=eq.filter(e=>e.comval!=null||e.setor==='Vendas').sort((a,b)=>(b.comval||0)-(a.comval||0));
   const max=Math.max(1,...vend.map(e=>e.comval||0)); const CM=D.COMISSOES||{};
   $('rank').innerHTML=(CM.total?`<div class="rk" style="grid-template-columns:1fr auto"><div><b>Total da equipe</b><div style="font-size:.8rem;color:var(--soft)">Vendido: ${F(CM.base)}</div></div><div class="v num">${F(CM.total)}</div></div>`:'')+
+    (CM.domingo?`<div class="note" style="margin:6px 0 10px;border-left:4px solid #d97706;background:#fffbeb;padding:8px 10px;border-radius:8px"><b>Domingo ${esc(CM.domingo.data)} fora da conta.</b> A equipe vendeu ${F(CM.domingo.base)} no domingo (${CM.domingo.vendas} vendas, ${F(CM.domingo.com)} se fosse 1%). Esse valor <b>não está incluso</b> nos totais acima porque o domingo tem outro combinado.</div>`:'')+
     vend.map((e,i)=>`<div class="rk"><div class="p">${i+1}º</div><div><b>${esc(e.nome)}</b>${e.combase?` <span style="font-size:.78rem;color:var(--soft)">vendeu ${F(e.combase)}</span>`:''}
-     <div class="bar"><i style="width:${Math.round((e.comval||0)/max*100)}%"></i></div></div>
+     <div class="bar"><i style="width:${Math.round((e.comval||0)/max*100)}%"></i></div>${e.domval?`<div style="font-size:.78rem;color:#b45309;margin-top:3px">Domingo ${esc(e.domdata||'')}: vendeu ${F(e.dombase)} (${e.domvendas||0} vendas), ${F(e.domval)} fora da conta, outro combinado</div>`:''}</div>
      <div class="v num ${e.comval?'':'zero'}">${e.comval?F(e.comval):'a calcular'}</div></div>`).join('')+
     `<div class="note">Comissão de 1% sobre as vendas de cada vendedora${CM.ref?', período '+esc(CM.ref):''}. Fonte: ${esc(CM.fonte||'SIDOS 360')}. Valores ainda pendentes de pagamento. Atualizado junto com o caixa.</div>`;
   // filtros
