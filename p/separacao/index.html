@@ -413,7 +413,8 @@ function carregarRet(silencio){
 function linhaRet(p, tipo){
   var st = p.status_site ? '<span class="c" style="display:block">Status no site: ' + esc(p.status_site) + '</span>' : '';
   var rg = [];
-  if (p.pronto_em) rg.push('Disponível: ' + esc(p.pronto_por || "?") + ', ' + esc(p.pronto_em));
+  rg.push('<b style="color:#333">Embalou: ' + (p.embalou_por ? esc(p.embalou_por) + (p.embalou_em ? ', ' + esc(p.embalou_em) : '') : 'não registrado') + '</b>');
+  if (p.pronto_em) rg.push('Despachado: ' + esc(p.pronto_por || "?") + ', ' + esc(p.pronto_em));
   if (p.recebido_em) rg.push('Recebido na loja: ' + esc(p.recebido_por || "?") + ', ' + esc(p.recebido_em));
   if (p.entregue_em) rg.push('Entregue: ' + esc(p.entregue_por || "?") + ', ' + esc(p.entregue_em));
   var info = rg.length ? '<span style="display:block;font-size:11px;line-height:1.5;color:#777;margin-top:6px">' + rg.join('<br>') + '</span>' : '';
