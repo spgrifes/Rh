@@ -497,5 +497,57 @@ function tirarFoto(ped, b){
 TOKEN = ler("sep_token"); NOME = ler("sep_nome");
 if (TOKEN) iniciar(); else telaLogin();
 </script>
+<script>
+/* 02/12/2026 (pedido do Fábio): telefone do cliente ao lado do nome, em todo pedido. Toque abre o WhatsApp com a mensagem pronta. */
+(function(){
+  var FN = API.replace("separacao-site", "separacao-fones");
+  var FONES = {}, TENT = {}, PEND = false, T = null;
+  function numeros(){
+    var out = [];
+    Array.prototype.forEach.call(app.querySelectorAll("b"), function(b){ if (/^#\d{6,}$/.test((b.textContent || "").trim())) out.push(b); });
+    return out;
+  }
+  function decorar(){
+    var falta = [];
+    numeros().forEach(function(b){
+      var p = b.textContent.trim().slice(1), f = FONES[p];
+      if (f) {
+        if (b.getAttribute("data-zf") === p) return;
+        var a = document.createElement("a");
+        a.href = f.z; a.target = "_blank"; a.rel = "noopener";
+        a.onclick = function(ev){ ev.stopPropagation(); };
+        a.style.cssText = "display:inline-block;margin:2px 0 2px 8px;padding:3px 10px;background:#0b7a3b;color:#fff;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap;vertical-align:middle";
+        a.textContent = "WhatsApp " + f.f;
+        var ref = b, n = b.nextSibling;
+        if (n && n.nodeType === 1 && /(^|\s)c(\s|$)/.test(n.className || "")) ref = n;
+        else if (n && n.nodeType === 3) ref = n;
+        ref.parentNode.insertBefore(a, ref.nextSibling);
+        b.setAttribute("data-zf", p);
+      } else if ((TENT[p] || 0) < 25) falta.push(p);
+    });
+    buscar(falta);
+  }
+  function buscar(falta){
+    if (PEND || !TOKEN || !falta.length) return;
+    var lote = falta.slice(0, 150);
+    lote.forEach(function(p){ TENT[p] = (TENT[p] || 0) + 1; });
+    PEND = true;
+    fetch(FN, { method: "POST", headers: { "Authorization": "Bearer " + TOKEN, "Content-Type": "application/json" }, body: JSON.stringify({ ids: lote }) })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        PEND = false;
+        if (j && j.ok) {
+          for (var k in j.fones) FONES[k] = j.fones[k];
+          if (j.pend && j.pend.length) setTimeout(agendar, 6000);
+          agendar();
+        }
+      })
+      .catch(function(){ PEND = false; });
+  }
+  function agendar(){ if (T) clearTimeout(T); T = setTimeout(decorar, 250); }
+  try { new MutationObserver(agendar).observe(app, { childList: true, subtree: true }); } catch(e){}
+  agendar();
+})();
+</script>
 </body>
 </html>
