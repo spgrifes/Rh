@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Candidaturas Martine Lorenzo</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b0b0b;color:#f2f2f2}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 60px}
+h1{font-size:24px;margin:6px 0 2px}
+h1 span{color:#ff0000}
+.sub{color:#9a9a9a;font-size:14px;margin:0 0 16px}
+.card{background:#161616;border:1px solid #262626;border-radius:16px;margin:10px 0;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px;cursor:pointer;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left}
+.top b{font-size:17px;display:block}
+.top small{color:#9a9a9a;font-size:13px}
+.new{background:#ff0000;color:#fff;font-size:11px;font-weight:700;border-radius:8px;padding:3px 8px;margin-left:8px}
+.body{display:none;padding:0 16px 16px;border-top:1px solid #262626}
+.card.on .body{display:block}
+.row{padding:10px 0;border-bottom:1px solid #222}
+.row:last-child{border:0}
+.k{color:#9a9a9a;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.v{font-size:16px;margin-top:2px;white-space:pre-wrap;word-break:break-word}
+.v a{color:#ff5a5a}
+.btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.btn{padding:12px 16px;border-radius:12px;border:0;background:#25d366;color:#04210f;font-weight:700;font-size:15px;text-decoration:none}
+.btn.g{background:#262626;color:#fff}
+.msg{color:#9a9a9a;text-align:center;padding:40px 0}
+.err{color:#ff6b6b}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Candidaturas <span>Martine Lorenzo</span></h1>
+<p class="sub" id="sub">Carregando…</p>
+<div id="lista"></div>
+</div>
+<script>
+const SB='https://cuiqmczhtcrrxafmzmhh.supabase.co/rest/v1/rpc/cand_ml_listar';
+const KEY='sb_publishable_2A36EPYGbgAXMOPj0Up6yg_IxSsYmak';
+const $=id=>document.getElementById(id);
+const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function link(v){v=String(v||'').trim();if(/^n[aã]o tenho$/i.test(v))return esc(v);
+ if(/^@[\w.]+$/.test(v))return '<a target="_blank" rel="noopener" href="https://instagram.com/'+esc(v.slice(1))+'">'+esc(v)+'</a>';
+ if(/^(https?:\/\/|www\.)\S+$/i.test(v))return '<a target="_blank" rel="noopener" href="'+esc(/^http/i.test(v)?v:'https://'+v)+'">'+esc(v)+'</a>';
+ return esc(v)}
+function quando(i){const d=new Date(i);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'})+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+async function ir(){
+ let pw='';try{pw=localStorage.getItem('cc-pw')||''}catch(e){}
+ if(!pw){$('sub').innerHTML='<span class="err">Abra pelo Boss Room para entrar.</span>';return}
+ try{
+  const r=await fetch(SB,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_senha:pw})});
+  if(!r.ok)throw 0;const L=await r.json();
+  $('sub').textContent=L.length?L.length+(L.length==1?' candidatura recebida':' candidaturas recebidas')+' · mais nova primeiro':'';
+  if(!L.length){$('lista').innerHTML='<div class="msg">Nenhuma candidatura ainda.</div>';return}
+  const seen=JSON.parse(localStorage.getItem('cand-ml-vistas')||'[]');
+  $('lista').innerHTML=L.map(c=>{const d=c.dados||{};const nome=d['Nome completo']||'—',loja=d['Nome da loja']||'—';
+   const fresh=!seen.includes(c.id);
+   const campos=Object.keys(d).filter(k=>k[0]!='_'&&k!='Página de origem'&&String(d[k]).trim()!=='').map(k=>'<div class="row"><div class="k">'+esc(k)+'</div><div class="v">'+link(d[k])+'</div></div>').join('');
+   const tel=String(d['WhatsApp com DDD']||'').replace(/\D/g,'');
+   const wa=tel?'<a class="btn" target="_blank" rel="noopener" href="https://wa.me/55'+tel+'">Chamar no WhatsApp</a>':'';
+   return '<div class="card" data-id="'+c.id+'"><button class="top"><span><b>'+esc(loja)+(fresh?'<span class="new">NOVA</span>':'')+'</b><small>'+esc(nome)+' · '+esc(d['Cidade']||'')+(d['Estado']?'/'+esc(d['Estado']):'')+' · '+quando(c.criado_em)+'</small></span><span>▾</span></button><div class="body">'+campos+'<div class="btns">'+wa+'</div></div></div>'}).join('');
+  document.querySelectorAll('.top').forEach(b=>b.onclick=()=>{const c=b.parentNode;c.classList.toggle('on');const n=c.querySelector('.new');if(n){n.remove();const id=+c.dataset.id;seen.push(id);try{localStorage.setItem('cand-ml-vistas',JSON.stringify(seen))}catch(e){}}});
+ }catch(e){$('sub').innerHTML='<span class="err">Não consegui abrir agora. Entre pelo Boss Room e tente de novo.</span>'}
+}
+ir();
+</script>
+</body>
+</html>
