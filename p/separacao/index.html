@@ -228,7 +228,7 @@ function blocoAtrasados(l){
   }
   function cabeca(p, a){
     return '<b>#' + esc(p.pedido) + '</b><span class="c">' + esc(p.cliente || "") + '</span>' +
-      '<span class="d">Etiqueta de ' + esc(a.etiqueta || "") + ' · há ' + esc(a.dias) + ' dias sem postar</span>' +
+      '<span class="d">Etiqueta de ' + esc(a.etiqueta || "") + (Number(a.dias) >= 1 ? ' · há ' + esc(a.dias) + ' dia' + (Number(a.dias) === 1 ? '' : 's') + ' sem postar' : ' · ainda não postada') + '</span>' + (a.pago ? '<span style="display:block;font-size:13px;color:#555;margin-top:4px">Pedido pago em ' + esc(a.pago) + '</span>' : '') +
       (a.codigo ? '<span class="s">Rastreio: <b style="font-size:14px">' + esc(a.codigo) + '</b></span>' : '');
   }
   // 1) JÁ SEPARADOS: só falta postar. Só a etiqueta (sem dados da compra).
