@@ -428,7 +428,20 @@ function linhaRet(p, tipo){
   var er = p.erro ? '<div class="err">' + esc(p.erro) + '</div>' : '';
   return '<div class="card" style="margin-bottom:10px"><b style="font-size:20px">#' + esc(p.pedido) + '</b>' + (p.pecas ? ' <span class="tag">' + esc(p.pecas) + ' peça(s)</span>' : '') + (p.tipo === "excursao" ? ' <span class="tag" style="background:#e6dcff;color:#4b22b5">Excursão</span>' : '') + (tipo === "aguardando" ? (p.separado ? ' <span class="tag" style="background:#d6f0dc;color:#1b6b34">Já separado</span>' : ' <span class="tag" style="background:#fff3cd;color:#8a6500">Ainda separando</span>') : '') + '<b style="display:block;font-size:18px;margin-top:4px;color:#111">' + esc(p.cliente || "") + '</b>' + (p.compra ? '<span class="c" style="display:block">Compra em ' + esc(p.compra) + '</span>' : '') + st + info + er + bt + '</div>';
 }
-var RET_Q = "", RET_J = null;
+var RET_Q = "", RET_J = null, HIST_AB = false, HIST_J = null, HIST_Q = null, HIST_T = null;
+function histHtml(){
+  if (HIST_J === null) return '<div class="vazio">Abrindo o histórico...</div>';
+  if (!HIST_J.length) return '<div class="vazio">Nenhum.</div>';
+  return HIST_J.map(function(p){ return linhaRet(p, "pronto"); }).join("") + (HIST_J.length >= 80 ? '<div class="vazio">Mostrando os 80 mais recentes. Use a busca para achar outro.</div>' : '');
+}
+function carregarHist(){
+  var q = RET_Q.trim(); HIST_Q = q;
+  chamarR("historico", { q: q }).then(function(r){
+    if (HIST_Q !== q) return;
+    HIST_J = (r && r.ok) ? (r.prontos || []) : [];
+    var c = document.getElementById("histc"); if (c) c.innerHTML = histHtml();
+  });
+}
 function semAcento(t){ return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
 function filtraRet(lista){
   var q = semAcento(RET_Q).trim(); if (!q) return lista;
@@ -446,15 +459,26 @@ function pintarRet(j){
     if (!aguard.length) h += '<div class="vazio">Nenhum.</div>';
     aguard.forEach(function(p){ h += linhaRet(p, "aguardando"); });
   }
-  h += '<h2>Disponíveis para o cliente retirar (' + prontos.length + ')</h2>';
-  if (!prontos.length) h += '<div class="vazio">Nenhum.</div>';
-  prontos.forEach(function(p){ h += linhaRet(p, "pronto"); });
+  if (PERFIL === "retirada") {
+    h += '<h2>Disponíveis para o cliente retirar (' + prontos.length + ')</h2>';
+    if (!prontos.length) h += '<div class="vazio">Nenhum.</div>';
+    prontos.forEach(function(p){ h += linhaRet(p, "pronto"); });
+  } else {
+    /* separação: histórico dos já despachados fica fechado e só é buscado quando a pessoa abre (02/12/2026) */
+    var tot = (j.prontos_total != null) ? j.prontos_total : 0, abre = HIST_AB || !!RET_Q.trim();
+    h += '<details id="hist" style="margin-top:18px"' + (abre ? ' open' : '') + '><summary style="font-size:20px;font-weight:700;cursor:pointer;padding:10px 0">Histórico: já despachados (' + tot + ')</summary><div id="histc">' + histHtml() + '</div></details>';
+  }
   if (entr.length) { h += '<h2>Entregues hoje (' + entr.length + ')</h2>'; entr.forEach(function(p){ h += linhaRet(p, "entregue"); }); }
   app.innerHTML = h;
   document.getElementById("at").onclick = function(){ this.textContent = "Atualizando..."; carregarRet(false); };
   var vt = document.getElementById("vt"); if (vt) vt.onclick = telaLista;
   var bq = document.getElementById("bq");
-  bq.oninput = function(){ RET_Q = bq.value; pintarRet(RET_J); };
+  bq.oninput = function(){ RET_Q = bq.value; pintarRet(RET_J); if (PERFIL !== "retirada") { clearTimeout(HIST_T); HIST_T = setTimeout(carregarHist, 400); } };
+  var dh = document.getElementById("hist");
+  if (dh) {
+    dh.addEventListener("toggle", function(){ HIST_AB = dh.open; if (dh.open && (HIST_J === null || HIST_Q !== RET_Q.trim())) carregarHist(); });
+    if (dh.open && HIST_J === null) carregarHist();
+  }
   if (foco) { bq.focus(); try { bq.setSelectionRange(pos, pos); } catch(e){} }
   Array.prototype.forEach.call(app.querySelectorAll("button[data-r]"), function(b){
     b.onclick = function(){
@@ -504,7 +528,7 @@ if (TOKEN) iniciar(); else telaLogin();
   var FONES = {}, TENT = {}, PEND = false, T = null;
   function numeros(){
     var out = [];
-    Array.prototype.forEach.call(app.querySelectorAll("b"), function(b){ if (/^#\d{6,}$/.test((b.textContent || "").trim())) out.push(b); });
+    Array.prototype.forEach.call(app.querySelectorAll("b"), function(b){ if (/^#\d{6,}$/.test((b.textContent || "").trim()) && !b.closest("#histc")) out.push(b); });
     return out;
   }
   function decorar(){
