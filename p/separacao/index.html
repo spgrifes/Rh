@@ -420,7 +420,7 @@ function linhaRet(p, tipo){
   if (tipo === "entregue" && p.foto) info += '<a class="c" style="display:block;font-size:12px" target="_blank" href="' + esc(p.foto) + '">Ver foto da entrega</a>';
   if (tipo === "pronto" && !p.recebido_em && PERFIL !== "retirada") info += '<span style="display:block;font-size:11px;color:#8a6500;margin-top:4px">Ainda não confirmado pela loja</span>';
   var bt = '';
-  if (tipo === "aguardando" && PERFIL !== "retirada") bt = '<button class="btn gold" data-r="pronto" data-p="' + esc(p.pedido) + '">Disponível para retirar</button>';
+  if (tipo === "aguardando" && PERFIL !== "retirada") bt = '<button class="btn gold" data-r="pronto" data-p="' + esc(p.pedido) + '">Pronto para despachar</button>';
   if (tipo === "pronto" && PERFIL === "retirada") bt = p.recebido_em
     ? '<button class="btn green" data-r="entregue" data-p="' + esc(p.pedido) + '">Entregue ao cliente (tirar foto)</button><button class="btn ghost" style="font-size:14px;padding:10px" data-r="desrecebi" data-p="' + esc(p.pedido) + '">Desfazer o recebi</button>'
     : '<button class="btn gold" data-r="recebi" data-p="' + esc(p.pedido) + '">Recebi aqui na loja</button>';
@@ -442,7 +442,7 @@ function pintarRet(j){
   var h = '<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn gold" id="at" style="margin:0">Atualizar</button></div>' + busca;
   if (PERFIL !== "retirada") {
     h = '<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn" id="vt" style="margin:0">Voltar</button><button class="btn gold" id="at" style="margin:0">Atualizar</button></div>' + busca;
-    h += '<h2>Envia pra loja ou excursão: marcar disponível para retirar (' + aguard.length + ')</h2>';
+    h += '<h2>Pronto para despachar: envia pra loja ou excursão (' + aguard.length + ')</h2>';
     if (!aguard.length) h += '<div class="vazio">Nenhum.</div>';
     aguard.forEach(function(p){ h += linhaRet(p, "aguardando"); });
   }
@@ -466,7 +466,7 @@ function pintarRet(j){
         chamarR(acao, { pedido: ped }).then(function(r){ if (!r.ok) alert(r.erro || "Não deu certo. Tente de novo."); carregarRet(false); });
         return;
       }
-      var msg = acao === "pronto" ? "Marcar o pedido " + ped + " como DISPONÍVEL para retirar? A loja vai passar a ver este pedido." : "Voltar o pedido " + ped + " para disponível?";
+      var msg = acao === "pronto" ? "Marcar o pedido " + ped + " como PRONTO PARA DESPACHAR? A loja vai passar a ver este pedido." : "Voltar o pedido " + ped + " para disponível?";
       if (!confirm(msg)) return;
       b.disabled = true; b.innerHTML = '<span class="spin"></span>Atualizando no site...';
       chamarR(acao, { pedido: ped }).then(function(r){ if (!r.ok) alert(r.erro || "Não deu certo. Tente de novo."); carregarRet(false); });
