@@ -430,9 +430,13 @@ function linhaRet(p, tipo){
 }
 var RET_Q = "", RET_J = null, HIST_AB = false, HIST_J = null, HIST_Q = null, HIST_T = null;
 function histHtml(){
-  if (HIST_J === null) return '<div class="vazio">Abrindo o histórico...</div>';
-  if (!HIST_J.length) return '<div class="vazio">Nenhum.</div>';
-  return HIST_J.map(function(p){ return linhaRet(p, "pronto"); }).join("") + (HIST_J.length >= 80 ? '<div class="vazio">Mostrando os 80 mais recentes. Use a busca para achar outro.</div>' : '');
+  var h = "", en = filtraRet((RET_J && RET_J.entregues) || []);
+  if (en.length) { h += '<h2>Entregues hoje (' + en.length + ')</h2>'; en.forEach(function(p){ h += linhaRet(p, "entregue"); }); }
+  h += '<h2>Despachados antes</h2>';
+  if (HIST_J === null) h += '<div class="vazio">Abrindo o histórico...</div>';
+  else if (!HIST_J.length) h += '<div class="vazio">Nenhum.</div>';
+  else h += HIST_J.map(function(p){ return linhaRet(p, "pronto"); }).join("") + (HIST_J.length >= 80 ? '<div class="vazio">Mostrando os 80 mais recentes. Use a busca para achar outro.</div>' : '');
+  return h;
 }
 function carregarHist(){
   var q = RET_Q.trim(); HIST_Q = q;
@@ -465,10 +469,10 @@ function pintarRet(j){
     prontos.forEach(function(p){ h += linhaRet(p, "pronto"); });
   } else {
     /* separação: histórico dos já despachados fica fechado e só é buscado quando a pessoa abre (02/12/2026) */
-    var tot = (j.prontos_total != null) ? j.prontos_total : 0, abre = HIST_AB || !!RET_Q.trim();
+    var tot = ((j.prontos_total != null) ? j.prontos_total : 0) + (j.entregues || []).length, abre = HIST_AB || !!RET_Q.trim();
     h += '<details id="hist" style="margin-top:18px"' + (abre ? ' open' : '') + '><summary style="font-size:20px;font-weight:700;cursor:pointer;padding:10px 0">Histórico: já despachados (' + tot + ')</summary><div id="histc">' + histHtml() + '</div></details>';
   }
-  if (entr.length) { h += '<h2>Entregues hoje (' + entr.length + ')</h2>'; entr.forEach(function(p){ h += linhaRet(p, "entregue"); }); }
+  if (entr.length && PERFIL === "retirada") { h += '<h2>Entregues hoje (' + entr.length + ')</h2>'; entr.forEach(function(p){ h += linhaRet(p, "entregue"); }); }
   app.innerHTML = h;
   document.getElementById("at").onclick = function(){ this.textContent = "Atualizando..."; carregarRet(false); };
   var vt = document.getElementById("vt"); if (vt) vt.onclick = telaLista;
