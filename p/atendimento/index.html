@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Atendimento SP Grifes</title>
+<meta name="theme-color" content="#e10600">
+<link rel="icon" href="../separacao/icone.png"><link rel="apple-touch-icon" href="../separacao/icone.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;background:#f4f4f5;color:#111}
+#app{height:100%;display:flex;flex-direction:column;max-width:900px;margin:0 auto;background:#fff}
+header{background:#e10600;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px;padding-top:max(12px,env(safe-area-inset-top))}
+header h1{font-size:17px;margin:0;flex:1}
+header button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:8px;padding:7px 10px;font-size:14px}
+.badge{background:#fff;color:#e10600;border-radius:12px;padding:1px 9px;font-weight:700;font-size:15px}
+.tabs{display:flex;border-bottom:1px solid #e5e5e5}
+.tabs button{flex:1;padding:11px 4px;border:0;background:#fff;font-size:14px;color:#555;border-bottom:3px solid transparent}
+.tabs button.on{color:#e10600;border-bottom-color:#e10600;font-weight:600}
+#lista{flex:1;overflow:auto}
+.item{padding:12px 14px;border-bottom:1px solid #eee;display:flex;gap:10px;align-items:flex-start}
+.item.pend{background:#fff4f3}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none;background:#bbb}
+.pend .dot{background:#e10600}.hum .dot{background:#f59e0b}.eva .dot{background:#22c55e}
+.item .c{flex:1;min-width:0}
+.item b{font-size:15px}.item small{color:#777;font-size:12px}
+.item p{margin:2px 0 0;color:#444;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .mot{color:#b91c1c;font-size:13px;margin-top:2px}
+.nl{background:#e10600;color:#fff;border-radius:10px;padding:1px 7px;font-size:12px;font-weight:700}
+#chat{display:none;flex:1;flex-direction:column;min-height:0}
+#chat.on{display:flex}
+.ch-h{padding:8px 12px;border-bottom:1px solid #eee;display:flex;gap:8px;align-items:center}
+.ch-h .t{flex:1;min-width:0}.ch-h .t b{display:block}.ch-h .t small{color:#777}
+.ch-h button{border:1px solid #ddd;background:#fff;border-radius:8px;padding:7px 10px;font-size:13px}
+.ch-h .pri{background:#e10600;color:#fff;border-color:#e10600}
+#msgs{flex:1;overflow:auto;padding:12px;background:#efeae2;display:flex;flex-direction:column;gap:6px}
+.m{max-width:80%;padding:7px 10px;border-radius:10px;font-size:15px;white-space:pre-wrap;word-wrap:break-word;background:#fff}
+.m.cliente{align-self:flex-start}
+.m.eva{align-self:flex-end;background:#e7f3ff}
+.m.atendente{align-self:flex-end;background:#d9fdd3}
+.m small{display:block;font-size:11px;color:#777;margin-top:2px}
+.m img{max-width:100%;border-radius:8px;display:block;margin-bottom:4px}
+#aviso{display:none;background:#fff7e0;color:#7a5a00;padding:8px 12px;font-size:13px}
+.env{display:flex;gap:8px;padding:8px 10px;border-top:1px solid #eee;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.env textarea{flex:1;border:1px solid #ddd;border-radius:18px;padding:9px 12px;font-size:16px;resize:none;max-height:120px;font-family:inherit}
+.env button{background:#e10600;color:#fff;border:0;border-radius:18px;padding:0 16px;font-size:15px}
+#login{padding:28px 20px}
+#login h2{margin:0 0 14px}
+#login input{width:100%;padding:12px;font-size:16px;border:1px solid #ddd;border-radius:10px;margin:4px 0 12px}
+#login button{width:100%;padding:13px;background:#e10600;color:#fff;border:0;border-radius:10px;font-size:16px}
+#err{color:#b91c1c;margin-top:8px;font-size:14px}
+.vazio{padding:40px 20px;text-align:center;color:#888}
+</style></head><body>
+<div id="app">
+<header><h1>Atendimento SP Grifes</h1><span class="badge" id="cont" style="display:none">0</span><button id="som" style="display:none">Som: ligado</button><button id="sair" style="display:none">Sair</button></header>
+<div id="login"><h2>Entrar</h2><label>Seu nome</label><input id="n" autocomplete="username"><label>Sua senha</label><input id="s" type="password" autocomplete="current-password"><button id="go">Entrar</button><div id="err"></div></div>
+<div id="home" style="display:none;flex:1;flex-direction:column;min-height:0">
+<div class="tabs"><button data-f="pendente" class="on">Esperando <span id="c1"></span></button><button data-f="humano">Atendendo</button><button data-f="todas">Todas</button></div>
+<div id="lista"></div></div>
+<div id="chat">
+<div class="ch-h"><button id="voltar">&larr;</button><div class="t"><b id="chn"></b><small id="chs"></small></div><button id="assumir" class="pri">Assumir</button><button id="devolver">Devolver p/ Eva</button></div>
+<div id="aviso"></div><div id="msgs"></div>
+<div class="env"><textarea id="txt" rows="1" placeholder="Escreva a resposta"></textarea><button id="env">Enviar</button></div>
+</div></div>
+<script>
+var API="https://cuiqmczhtcrrxafmzmhh.supabase.co/functions/v1/pv-painel";
+var TOKEN="",NOME="",FILTRO="pendente",TEL="",SOM=true,ULT_PEND=-1,CONV=[],AC=null;
+try{TOKEN=localStorage.getItem("pv_t")||"";NOME=localStorage.getItem("pv_n")||"";SOM=localStorage.getItem("pv_som")!=="0"}catch(e){}
+function $(i){return document.getElementById(i)}
+function chamar(a,c,q){return fetch(API+"?a="+a+(q||""),{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify(c||{})}).then(function(r){return r.json().then(function(j){if(r.status===401&&j.erro==="sessao")sair(true);return j})}).catch(function(){return{ok:false,erro:"Sem conexão"}})}
+function bip(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();[0,.25,.5].forEach(function(d,i){var o=AC.createOscillator(),g=AC.createGain();o.frequency.value=i==1?1100:880;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.25,AC.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d+.22);o.start(AC.currentTime+d);o.stop(AC.currentTime+d+.25)})}catch(e){}}
+function sair(s){TOKEN="";try{localStorage.removeItem("pv_t")}catch(e){}if(!s&&!confirm("Sair?"))return;mostrar("login")}
+function mostrar(t){$("login").style.display=t==="login"?"block":"none";$("home").style.display=t==="home"?"flex":"none";$("chat").className=t==="chat"?"on":"";$("sair").style.display=t==="login"?"none":"";$("som").style.display=t==="login"?"none":"";document.title="Atendimento SP Grifes"}
+$("go").onclick=function(){bip();chamar("login",{nome:$("n").value,senha:$("s").value}).then(function(j){if(!j.ok){$("err").textContent=j.erro||"Erro";return}TOKEN=j.token;NOME=j.nome;try{localStorage.setItem("pv_t",TOKEN);localStorage.setItem("pv_n",NOME)}catch(e){}iniciar()})};
+$("sair").onclick=function(){sair(false)};
+$("som").onclick=function(){SOM=!SOM;try{localStorage.setItem("pv_som",SOM?"1":"0")}catch(e){}$("som").textContent="Som: "+(SOM?"ligado":"desligado");if(SOM)bip()};
+document.querySelectorAll(".tabs button").forEach(function(b){b.onclick=function(){document.querySelectorAll(".tabs button").forEach(function(x){x.className=""});b.className="on";FILTRO=b.getAttribute("data-f");desenhar()}});
+function esc(t){return String(t==null?"":t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function fmt(t){if(!t)return"";var d=new Date(t),h=new Date();var hh=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);return d.toDateString()===h.toDateString()?hh:("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2)+" "+hh}
+function nomeDe(c){return c.nome||("+"+c.telefone)}
+function desenhar(){var l=CONV.filter(function(c){return FILTRO==="todas"||c.estado===FILTRO});
+$("lista").innerHTML=l.length?l.map(function(c){var k=c.estado==="pendente"?"pend":c.estado==="humano"?"hum":"eva";
+return '<div class="item '+k+'" data-t="'+c.telefone+'"><div class="dot"></div><div class="c"><b>'+esc(nomeDe(c))+'</b> <small>'+fmt(c.ultima_em)+(c.estado==="humano"&&c.assumido_por?" · "+esc(c.assumido_por):"")+'</small>'+(c.motivo&&c.estado!=="eva"?'<div class="mot">'+esc(c.motivo)+'</div>':'')+'<p>'+esc(c.ultima_msg||"")+'</p></div>'+(c.nao_lidas>0?'<span class="nl">'+c.nao_lidas+'</span>':'')+'</div>'}).join(""):'<div class="vazio">'+(FILTRO==="pendente"?"Ninguém esperando. 🎉":"Nada aqui.")+'</div>';
+document.querySelectorAll(".item").forEach(function(e){e.onclick=function(){abrir(e.getAttribute("data-t"))}})}
+function atualizar(){if(!TOKEN)return;chamar("lista").then(function(j){if(!j.ok)return;CONV=j.conversas;var p=j.pendentes;
+var tot=CONV.reduce(function(s,c){return s+((c.estado!=="eva"&&c.nao_lidas)||0)},0);
+if(ULT_PEND>=0&&(p>ULT_PEND||CONV.some(function(c){return c.estado!=="eva"&&c.nao_lidas>0&&c.telefone!==TEL&&c._n!==c.nao_lidas&&(c._n=c.nao_lidas)&&false}))&&SOM)bip();
+if(ULT_PEND>=0&&tot>(window._TOT||0)&&SOM&&p<=ULT_PEND)bip();
+window._TOT=tot;ULT_PEND=p;
+$("cont").style.display=p?"":"none";$("cont").textContent=p;$("c1").textContent=p?"("+p+")":"";document.title=(p?"("+p+") ":"")+"Atendimento SP Grifes";
+if(!TEL)desenhar();else if(TEL)recarregar(true)})}
+function abrir(t){TEL=t;mostrar("chat");recarregar(false)}
+var ULT_MSG=0;
+function recarregar(quieto){chamar("mensagens",{tel:TEL}).then(function(j){if(!j.ok)return;var c=j.conversa||{};$("chn").textContent=nomeDe(c);$("chs").textContent="+"+TEL+(c.pedido?" · pedido "+c.pedido:"")+(c.estado==="humano"?" · "+(c.assumido_por||"atendendo"):c.estado==="pendente"?" · esperando pessoa":" · Eva atendendo");
+$("assumir").style.display=c.estado==="humano"?"none":"";$("devolver").style.display=c.estado==="eva"?"none":"";
+$("aviso").style.display=(!j.janela_24h||c.motivo)?"block":"none";$("aviso").textContent=!j.janela_24h?"Passaram 24 h desde a última mensagem do cliente: o WhatsApp não deixa responder agora.":("Motivo: "+c.motivo);
+var n=j.mensagens.length,ult=n?j.mensagens[n-1].id:0;if(quieto&&ult===ULT_MSG)return;ULT_MSG=ult;
+var box=$("msgs"),fim=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+box.innerHTML=j.mensagens.map(function(m){return '<div class="m '+m.papel+'">'+(m.midia_url?'<a href="'+esc(m.midia_url)+'" target="_blank"><img src="'+esc(m.midia_url)+'"></a>':'')+esc(m.texto)+'<small>'+(m.papel==="eva"?"Eva":m.papel==="atendente"?esc(m.autor||"Equipe"):"Cliente")+" · "+fmt(m.criado_em)+'</small></div>'}).join("");
+if(!quieto||fim)box.scrollTop=box.scrollHeight})}
+$("voltar").onclick=function(){TEL="";ULT_MSG=0;mostrar("home");atualizar()};
+$("assumir").onclick=function(){chamar("assumir",{tel:TEL}).then(function(){recarregar(false)})};
+$("devolver").onclick=function(){if(!confirm("Devolver a conversa para a Eva?"))return;chamar("devolver",{tel:TEL}).then(function(){TEL="";mostrar("home");atualizar()})};
+function enviar(){var t=$("txt").value.trim();if(!t)return;$("env").disabled=true;chamar("enviar",{tel:TEL,texto:t}).then(function(j){$("env").disabled=false;if(!j.ok){alert(j.erro||"Erro ao enviar");return}$("txt").value="";recarregar(false)})}
+$("env").onclick=enviar;
+function iniciar(){$("som").textContent="Som: "+(SOM?"ligado":"desligado");mostrar("home");atualizar()}
+setInterval(atualizar,4000);
+document.addEventListener("click",function f(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}},{once:true});
+if(TOKEN)iniciar();else mostrar("login");
+</script></body></html>
