@@ -8,14 +8,15 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 button,input{font-family:inherit}
 body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:#f6f5f2;color:#111}
-header{background:#111;color:#fff;padding:14px 16px}
-header h1{margin:0;font-size:18px}header small{color:#d9b24c;font-size:12px}
+header{background:#e10600;color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:18px}header small{color:#ffe2df;font-size:12px}
 main{max-width:560px;margin:0 auto;padding:14px}
 .card{background:#fff;border-radius:16px;box-shadow:0 1px 6px rgba(0,0,0,.08);padding:16px;margin-bottom:12px}
 label{display:block;font-size:14px;font-weight:600;margin:12px 0 6px}
 input{width:100%;font-size:18px;padding:14px;border:2px solid #d8d5cd;border-radius:12px}
-.btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:800;background:#111;color:#fff;margin-top:14px}
+.btn{display:block;width:100%;border:0;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:700;background:#111;color:#fff;margin-top:10px}
 .btn.gold{background:#d9b24c;color:#111}
+.btn.c-entrar{background:#e10600;color:#fff}.btn.c-salvar{background:#1fa34a;color:#fff}.btn.c-hist{background:#4338ca;color:#fff}
 .err{color:#b3261e;font-weight:600;margin-top:10px}.okm{color:#12783a;font-weight:700;margin-top:10px}
 h2{font-size:15px;margin:18px 2px 8px;color:#444;text-transform:uppercase;letter-spacing:.6px}
 .f{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;border-bottom:1px solid #eee;font-size:18px}
@@ -23,7 +24,7 @@ h2{font-size:15px;margin:18px 2px 8px;color:#444;text-transform:uppercase;letter
 .f button{border:2px solid #111;background:#fff;border-radius:10px;padding:8px 12px;font-weight:700;font-size:14px}
 .f.off b{color:#999;text-decoration:line-through}
 .dica{font-size:14px;color:#555;line-height:1.45}
-.dia{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:#fff;border-radius:14px;box-shadow:0 1px 6px rgba(0,0,0,.08);padding:14px 16px;margin-bottom:8px;font-size:17px;text-align:left}.dia b{text-transform:capitalize}.dia small{color:#555;display:block;font-size:13px;margin-top:2px}.pd{background:#fff;border-radius:12px;padding:12px 14px;margin:0 0 8px 8px;font-size:15px;line-height:1.5;border-left:4px solid #d9b24c}.pd.f{border-left-color:#9a4b00}.pd em{color:#555;font-style:normal}.at{padding:10px 0;border-bottom:1px solid #eee;font-size:15px}
+.dia{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:#fff;border-radius:14px;box-shadow:0 1px 6px rgba(0,0,0,.08);padding:14px 16px;margin-bottom:8px;font-size:17px;text-align:left}.dia b{text-transform:capitalize}.dia small{color:#555;display:block;font-size:13px;margin-top:2px}.pd{background:#fff;border-radius:12px;padding:12px 14px;margin:0 0 8px 8px;font-size:15px;line-height:1.5}.pd em{color:#555;font-style:normal}.at{padding:10px 0;border-bottom:1px solid #eee;font-size:15px}
 header .lg{height:42px;width:auto;display:block}header .tt{display:flex;align-items:center;gap:12px}header h1{font-size:17px}.hero{text-align:center;padding:6px 0 2px}.hero img{width:150px;height:auto;background:#111;border-radius:16px;padding:12px 16px}.hero p{margin:8px 0 0;color:#8a6500;font-weight:700;letter-spacing:.4px;font-size:13px}
 </style>
 </head>
@@ -42,7 +43,7 @@ function chamar(acao, corpo){
     .then(function(r){ return r.json(); }).catch(function(){ return { ok:false, erro:"Sem internet." }; });
 }
 function entrar(){
-  app.innerHTML = '<div class="card"><label for="a">Senha de sempre</label><input id="a" type="password" autocomplete="current-password"><div class="err" id="e"></div><button class="btn" id="go">Entrar</button></div>';
+  app.innerHTML = '<div class="card"><label for="a">Senha de sempre</label><input id="a" type="password" autocomplete="current-password"><div class="err" id="e"></div><button class="btn c-entrar" id="go">Entrar</button></div>';
   var go = function(){ ADM = document.getElementById("a").value; chamar("admin_listar").then(function(j){ if (!j.ok) { document.getElementById("e").textContent = j.erro || "Erro"; ADM = ""; return; } recarregar(); }); };
   document.getElementById("go").onclick = go;
   document.getElementById("a").onkeydown = function(e){ if (e.key === "Enter") go(); };
@@ -54,13 +55,13 @@ function tela(j, msg){
     '<label for="n">Nome</label><input id="n" type="text" autocapitalize="words">' +
     '<label for="st">Setor</label><select id="st" style="width:100%;font-size:18px;padding:14px;border:2px solid #d8d5cd;border-radius:12px;background:#fff"><option value="separacao">Separação (vê todos os pedidos)</option><option value="retirada">Loja (só pedidos de retirada)</option></select>' +
     '<label for="s">Senha</label><input id="s" type="text" autocomplete="off">' +
-    '<button class="btn gold" id="salvar">Salvar</button>' + (msg ? '<div class="' + (msg.ok ? 'okm' : 'err') + '">' + esc(msg.t) + '</div>' : '') + '</div>';
+    '<button class="btn c-salvar" id="salvar">Salvar</button>' + (msg ? '<div class="' + (msg.ok ? 'okm' : 'err') + '">' + esc(msg.t) + '</div>' : '') + '</div>';
   h += '<h2>Funcionárias (' + j.funcionarias.length + ')</h2><div class="card">';
   if (!j.funcionarias.length) h += '<div class="dica">Ninguém cadastrado ainda.</div>';
   j.funcionarias.forEach(function(f){ h += '<div class="f' + (f.ativa ? '' : ' off') + '"><b>' + esc(f.nome) + '</b><span class="dica" style="margin:0 8px">' + esc(SETOR[PERFIS[f.id] || "separacao"] || "") + '</span><button data-ed="' + esc(f.nome) + '" data-pf="' + esc(PERFIS[f.id] || "separacao") + '">Editar</button><button data-id="' + f.id + '" data-a="' + (f.ativa ? 0 : 1) + '">' + (f.ativa ? 'Desativar' : 'Reativar') + '</button></div>'; });
   h += '</div>';
-  if (j.atencao.length) { h += '<h2>Pedidos que precisam de atenção</h2><div class="card">'; j.atencao.forEach(function(p){ h += '<div class="at"><b>#' + esc(p.pedido) + '</b> ' + esc(p.cliente_nome || "") + '<br>' + esc(p.status) + (p.funcionaria ? ' · ' + esc(p.funcionaria) : '') + (p.aviso_erro ? '<br><span style="color:#b3261e">' + esc(p.aviso_erro) + '</span>' : '') + '</div>'; }); h += '</div>'; }
-  h += '<button class="btn" id="hist">Histórico dos pedidos separados</button>';
+  if (j.atencao.length) { h += '<h2>Pedidos que precisam de atenção</h2><div class="card">'; j.atencao.forEach(function(p){ h += '<div class="at"><b>#' + esc(p.pedido) + '</b> ' + esc(p.cliente_nome || "") + '<br>' + esc(p.status) + (p.funcionaria ? ' · ' + esc(p.funcionaria) : '') + (p.aviso_erro ? '<br><span style="color:#b3261e;font-size:13px">' + (/status selecionado|"code"\s*:\s*"002"/i.test(p.aviso_erro) ? 'O pedido já estava nesse status no site. Nada a fazer.' : /conferencia:/i.test(p.aviso_erro) ? 'A Eva não conseguiu conferir as fotos. Precisa de revisão.' : 'Não foi possível avisar o cliente. Precisa de atenção.') + '</span>' : '') + '</div>'; }); h += '</div>'; }
+  h += '<button class="btn c-hist" id="hist">Histórico dos pedidos separados</button>';
   app.innerHTML = h;
   document.getElementById("hist").onclick = historico;
   document.getElementById("salvar").onclick = function(){
