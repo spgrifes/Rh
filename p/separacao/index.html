@@ -330,6 +330,18 @@ function desenhar(j){
   else if (!fechado && j.status !== "conferindo") h += '<button class="btn c-faltou" id="falta">Faltou peça</button>';
   app.innerHTML = h;
   document.getElementById("v").onclick = telaLista; mostrarOcup();
+  (function(ped){
+    var hd = document.createElement("div"); hd.id = "hist-ped"; app.appendChild(hd);
+    fetch(API.replace("separacao-site","separacao-historico") + "?p=" + encodeURIComponent(ped), { headers: { Authorization: "Bearer " + TOKEN } })
+      .then(function(r){ return r.json(); }).then(function(r){
+        if (!r || !r.ok || PEDIDO !== ped) return;
+        var ev = r.eventos || [];
+        var x = '<h2>Histórico do pedido</h2><div class="card" style="padding:10px 14px">';
+        if (!ev.length) x += '<div class="dica">Ainda sem registro neste pedido.</div>';
+        ev.forEach(function(e){ x += '<div style="padding:7px 0;border-bottom:1px solid #eee;font-size:14px"><b>' + esc(e.evento) + '</b>' + (e.por ? ' · ' + esc(e.por) : '') + '<span style="display:block;color:#777;font-size:12px">' + esc(e.quando) + '</span></div>'; });
+        hd.innerHTML = x + '</div>';
+      }).catch(function(){});
+  })(j.pedido);
   var df = document.getElementById("desf");
   if (df) df.onclick = function(){ if (!confirm("Desfazer a confirmação deste pedido?")) return; df.disabled = true; chamar("desfazer_ja_separado", { pedido: j.pedido }).then(function(){ guardar("sep_lista",""); telaLista(); }); };
   ITENS.then(function(x){ (x.itens || []).forEach(function(it, n){ var el = app.querySelector('.ft[data-n="' + n + '"]'); if (el && it.foto) el.innerHTML = '<img src="' + esc(it.foto) + '" alt="" style="width:100%;height:100%;object-fit:contain">'; }); }).catch(function(){});
