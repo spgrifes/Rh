@@ -101,5 +101,5 @@ run();
 </script></body></html>'''
 import os
 os.makedirs('/home/claude/rh/sites/catalogo', exist_ok=True)
-open('/home/claude/rh/sites/catalogo/index.html', 'w').write(page)
+open('/home/claude/rh/sites/catalogo/index.html', 'w').write(motion(page, 'catalogo'))
 print(len(page), CATS)

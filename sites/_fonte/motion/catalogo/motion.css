@@ -1,0 +1,6 @@
+/* Movimento do Catálogo: CSS + GSAP (melhoria progressiva; sem JS o site continua igual) */
+.prog{position:fixed;left:0;top:0;height:3px;width:100%;background:#b4231f;transform:scaleX(0);transform-origin:0 50%;z-index:60;pointer-events:none}
+.cat{transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+@media(hover:hover){.cat:hover{transform:translateY(-4px)}}
+.cat:active{transform:scale(.98)}
+@media(prefers-reduced-motion:reduce){.prog{display:none}.cat{transition:none}}
