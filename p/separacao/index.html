@@ -68,7 +68,7 @@ h2{font-size:15px;margin:18px 2px 8px;color:#444;text-transform:uppercase;letter
 .pedido.prio{border:1px solid #e10600;background:#fff1f0}
 .pedido.prio.exc{border-color:#6d28d9;background:#f3eeff}
 .prio-tag{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.5px;color:#fff;background:#e10600;border-radius:6px;padding:3px 8px;margin-bottom:5px}
-.prio-tag.exc{background:#6d28d9}
+.prio-tag.exc{background:#6d28d9}.pedido.prio.mot{border-color:#ea580c;background:#fff4ea}.prio-tag.mot{background:#ea580c}
 .vazio{text-align:center;color:#777;padding:30px 10px}
 .link{display:block;text-align:center;text-decoration:none;color:#111;font-weight:800;font-size:17px;border:2px solid #111;border-radius:14px;padding:14px;margin-top:10px;background:#fff}
 .spin{display:inline-block;width:18px;height:18px;border:3px solid #fff;border-top-color:transparent;border-radius:50%;animation:g 0.8s linear infinite;vertical-align:-3px;margin-right:8px}
@@ -179,13 +179,13 @@ function pintarLista(j){
   LJ = j;
   var foco = document.activeElement && document.activeElement.id === "lq", pos = foco ? document.activeElement.selectionStart : 0;
   var atr = filtraLista(j.atrasados), fal = filtraLista(j.faltando), pen = filtraLista(j.pendentes), con = filtraLista(j.concluidos);
-  var ehP = function(x){ return x.prioridade === "retirada" || x.prioridade === "excursao"; };
-  var pesoP = function(x){ return x.prioridade === "retirada" ? 0 : 1; };
+  var ehP = function(x){ return x.prioridade === "retirada" || x.prioridade === "motoboy" || x.prioridade === "excursao"; };
+  var pesoP = function(x){ return x.prioridade === "excursao" ? 1 : 0; };
   var top = fal.concat(pen, con).filter(ehP).sort(function(a, b){ return pesoP(a) - pesoP(b); });
   fal = fal.filter(function(x){ return !ehP(x); }); pen = pen.filter(function(x){ return !ehP(x); }); con = con.filter(function(x){ return !ehP(x); });
   var h = '<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn c-atualizar" id="at" style="margin:0">Atualizar</button></div><button class="btn c-loja" id="rt" style="margin:0 0 12px">Envia pra loja</button>';
   h += '<input id="lq" type="search" inputmode="search" autocomplete="off" placeholder="Buscar pelo número do pedido ou nome" value="' + esc(LQ) + '" style="width:100%;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #d9b44a;border-radius:12px;margin-bottom:12px">';
-  if (top.length) { h += '<h2>Retirada em mãos e excursão (' + top.length + ')</h2>'; top.forEach(function(p){ h += linha(p); }); }
+  if (top.length) { h += '<h2>Motoboy, retirada em mãos e excursão (' + top.length + ')</h2>'; top.forEach(function(p){ h += linha(p); }); }
   if (atr.length) h += blocoAtrasados(atr);
   if (fal.length) { h += '<h2>Faltou peça (' + fal.length + ')</h2>'; fal.forEach(function(p){ h += linha(p); }); }
   h += '<h2>Para separar (' + pen.length + ')</h2>';
@@ -270,8 +270,8 @@ function embalou(p){
 }
 function linha(p){
   var oc = p.ocupado ? '<span class="sep-oc"><span class="bolinha"></span>' + (p.ocupado.eu ? 'Você está separando' : esc(p.ocupado.nome) + ' separando') + '</span>' : '';
-  var pr = p.prioridade, ex = pr === "excursao" ? " exc" : "";
-  var tg = pr ? '<span class="prio-tag' + ex + '">' + (pr === "retirada" ? "RETIRADA EM MÃOS · SEPARAR PRIMEIRO" : "EXCURSÃO · SEPARAR PRIMEIRO") + '</span><br>' : '';
+  var pr = p.prioridade, ex = pr === "excursao" ? " exc" : pr === "motoboy" ? " mot" : "";
+  var tg = pr ? '<span class="prio-tag' + ex + '">' + (pr === "retirada" ? "RETIRADA EM MÃOS · SEPARAR PRIMEIRO" : pr === "motoboy" ? "MOTOBOY · SEPARAR PRIMEIRO" : "EXCURSÃO · SEPARAR PRIMEIRO") + '</span><br>' : '';
   return '<button class="pedido' + (pr ? " prio" + ex : "") + '" data-p="' + esc(p.pedido) + '"><div>' + tg + '<b>#' + esc(p.pedido) + '</b><span class="c">' + esc(p.cliente || "") + (p.fotos ? ' · ' + p.fotos + ' foto(s)' : '') + '</span>' + (p.compra ? '<span class="c" style="display:block">Compra em ' + esc(p.compra) + '</span>' : '') + embalou(p) + prob(p) + oc + '</div><span class="tag ' + esc(p.status) + '">' + esc(ROTULO[p.status] || p.status) + '</span></button>';
 }
 
