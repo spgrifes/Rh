@@ -234,7 +234,6 @@ function blocoAtrasados(l){
   // 1) JÁ SEPARADOS: só falta postar. Só a etiqueta (sem dados da compra).
   if (jaSep.length) {
     h += '<h3 class="atr-h sep">JÁ SEPARADOS, FALTA POSTAR (' + jaSep.length + ')</h3>';
-    h += '<div class="aviso-atr">NÃO SEPARAR DE NOVO! O pacote já foi separado e a etiqueta já foi feita. Procure o pacote e leve aos Correios hoje. Se não achar, avise a Nara.</div>';
     jaSep.forEach(function(p){
       var a = p.alerta || {};
       h += '<div class="atr-item ok">' + cabeca(p, a) + etiq(p);
