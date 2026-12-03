@@ -16,7 +16,7 @@ label{display:block;font-size:14px;font-weight:600;margin:12px 0 6px}
 input{width:100%;font-size:18px;padding:14px;border:2px solid #d8d5cd;border-radius:12px}
 .btn{display:block;width:100%;border:0;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:700;background:#111;color:#fff;margin-top:10px}
 .btn.gold{background:#d9b24c;color:#111}
-.btn.c-entrar{background:#e10600;color:#fff}.btn.c-salvar{background:#1fa34a;color:#fff}.btn.c-hist{background:#4338ca;color:#fff}
+.btn.c-entrar{background:#e10600;color:#fff}.hv{background:#4338ca;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;margin-top:6px}.tl{background:#f6f6f8;border-radius:8px;padding:8px 10px;margin-top:6px;font-size:14px;line-height:1.5}.btn.c-salvar{background:#1fa34a;color:#fff}.btn.c-hist{background:#4338ca;color:#fff}
 .err{color:#b3261e;font-weight:600;margin-top:10px}.okm{color:#12783a;font-weight:700;margin-top:10px}
 h2{font-size:15px;margin:18px 2px 8px;color:#444;text-transform:uppercase;letter-spacing:.6px}
 .f{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;border-bottom:1px solid #eee;font-size:18px}
@@ -60,10 +60,11 @@ function tela(j, msg){
   if (!j.funcionarias.length) h += '<div class="dica">Ninguém cadastrado ainda.</div>';
   j.funcionarias.forEach(function(f){ h += '<div class="f' + (f.ativa ? '' : ' off') + '"><b>' + esc(f.nome) + '</b><span class="dica" style="margin:0 8px">' + esc(SETOR[PERFIS[f.id] || "separacao"] || "") + '</span><button data-ed="' + esc(f.nome) + '" data-pf="' + esc(PERFIS[f.id] || "separacao") + '">Editar</button><button data-id="' + f.id + '" data-a="' + (f.ativa ? 0 : 1) + '">' + (f.ativa ? 'Desativar' : 'Reativar') + '</button></div>'; });
   h += '</div>';
-  if (j.atencao.length) { h += '<h2>Pedidos que precisam de atenção</h2><div class="card">'; j.atencao.forEach(function(p){ h += '<div class="at"><b>#' + esc(p.pedido) + '</b> ' + esc(p.cliente_nome || "") + '<br>' + esc(p.status) + (p.funcionaria ? ' · ' + esc(p.funcionaria) : '') + (p.aviso_erro ? '<br><span style="color:#b3261e;font-size:13px">' + (/status selecionado|"code"\s*:\s*"002"/i.test(p.aviso_erro) ? 'O pedido já estava nesse status no site. Nada a fazer.' : /conferencia:/i.test(p.aviso_erro) ? 'A Eva não conseguiu conferir as fotos. Precisa de revisão.' : 'Não foi possível avisar o cliente. Precisa de atenção.') + '</span>' : '') + '</div>'; }); h += '</div>'; }
+  if (j.atencao.length) { h += '<h2>Pedidos que precisam de atenção</h2><div class="card">'; j.atencao.forEach(function(p){ h += '<div class="at"><b>#' + esc(p.pedido) + '</b> ' + esc(p.cliente_nome || "") + '<br>' + esc(p.status) + (p.funcionaria ? ' · ' + esc(p.funcionaria) : '') + (p.aviso_erro ? '<br><span style="color:#b3261e;font-size:13px">' + (/status selecionado|"code"\s*:\s*"002"/i.test(p.aviso_erro) ? 'O pedido já estava nesse status no site. Nada a fazer.' : /conferencia:/i.test(p.aviso_erro) ? 'A Eva não conseguiu conferir as fotos. Precisa de revisão.' : 'Não foi possível avisar o cliente. Precisa de atenção.') + '</span>' : '') + '<br><button class="hv" data-hp="' + esc(p.pedido) + '">Ver histórico</button></div>'; }); h += '</div>'; }
   h += '<button class="btn c-hist" id="hist">Histórico dos pedidos separados</button>';
   app.innerHTML = h;
   document.getElementById("hist").onclick = historico;
+  Array.prototype.forEach.call(app.querySelectorAll("[data-hp]"), function(b){ b.onclick = function(){ verHist(b.parentNode, b.getAttribute("data-hp")); }; });
   document.getElementById("salvar").onclick = function(){
     var nome = document.getElementById("n").value, senha = document.getElementById("s").value, setor = document.getElementById("st").value;
     var passo = senha ? chamar("admin_salvar", { nome: nome, senha: senha }) : Promise.resolve({ ok: !!nome, erro: "Digite o nome." });
@@ -78,6 +79,16 @@ function tela(j, msg){
   Array.prototype.forEach.call(app.querySelectorAll("[data-id]"), function(b){
     b.onclick = function(){ chamar("admin_ativar", { id: Number(b.getAttribute("data-id")), ativa: b.getAttribute("data-a") === "1" }).then(function(){ recarregar(); }); };
   });
+}
+function verHist(box, pedido){
+  var tl = box.querySelector(".tl");
+  if (tl) { tl.remove(); return; }
+  tl = document.createElement("div"); tl.className = "tl"; tl.textContent = "Carregando..."; box.appendChild(tl);
+  fetch(API.replace("separacao-site","separacao-historico") + "?p=" + encodeURIComponent(pedido), { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ admin: ADM, pedido: pedido }) })
+    .then(function(x){ return x.json(); }).then(function(j){
+      if (!j.ok || !j.eventos.length) { tl.textContent = "Sem registros deste pedido."; return; }
+      tl.innerHTML = j.eventos.map(function(e){ return '<div><b>' + esc(e.evento) + '</b>' + (e.por ? ' · ' + esc(e.por) : '') + ' <span style="color:#666">(' + esc(e.quando) + ')</span></div>'; }).join("");
+    }).catch(function(){ tl.textContent = "Erro ao carregar."; });
 }
 var ROT = { enviado:"Separado", ok:"Separado", liberado:"Separado", faltou:"Faltou peça", separando:"Separando", conferindo:"Conferindo", divergente:"Ajustar", duvida:"Ajustar" };
 function nomeDia(d){ var x = new Date(d + "T12:00:00"); return x.toLocaleDateString("pt-BR", { weekday:"long", day:"2-digit", month:"2-digit" }); }
@@ -105,9 +116,10 @@ function historico(){
               '<em>Pegou:</em> ' + esc(p.pegou || "—") + (p.pegou_hora ? ' às ' + esc(p.pegou_hora) : '') + '<br>' +
               '<em>Terminou:</em> ' + (p.terminou ? esc(p.terminou) + ' às ' + esc(p.terminou_hora) : 'ainda não') + '<br>' +
               '<em>Fotos:</em> ' + p.fotos + (p.tentativas > 1 ? ' · ' + p.tentativas + ' conferências' : '') +
-              (p.eva ? '<br><em>Eva:</em> ' + esc(p.eva) : '') + '</div>';
+              (p.eva ? '<br><em>Eva:</em> ' + esc(p.eva) : '') + '<br><button class="hv" data-hp="' + esc(p.pedido) + '">Ver histórico</button></div>';
           });
           lista.innerHTML = t || '<div class="dica" style="margin:0 0 8px 8px">Nada neste dia.</div>';
+          Array.prototype.forEach.call(lista.querySelectorAll("[data-hp]"), function(b){ b.onclick = function(){ verHist(b.parentNode, b.getAttribute("data-hp")); }; });
         });
       };
     });
