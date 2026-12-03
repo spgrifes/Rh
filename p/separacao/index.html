@@ -19,6 +19,7 @@ label{display:block;font-size:14px;font-weight:600;margin:12px 0 6px}
 input[type=text],input[type=password]{width:100%;font-size:18px;padding:14px;border:2px solid #d8d5cd;border-radius:12px;background:#fff}
 .btn{display:block;width:100%;border:0;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:700;background:#111;color:#fff;margin-top:10px}
 .btn.gold{background:#d9b24c;color:#111}
+.btn.c-atualizar{background:#1d6fe0;color:#fff}.btn.c-foto{background:#0891b2;color:#fff}.btn.c-terminei{background:#1fa34a;color:#fff}.btn.c-faltou{background:#e8710a;color:#fff;border:0}.btn.c-abrir{background:#7c3aed;color:#fff}.btn.c-jasep{background:#14532d;color:#fff}.btn.c-etiqueta{background:#d9b24c;color:#111}.btn.c-despachar{background:#4338ca;color:#fff}.btn.c-entregue{background:#65a30d;color:#fff}.btn.c-recebi{background:#92400e;color:#fff}.btn.c-desfazer{background:#6b7280;color:#fff;border:0}.btn.c-loja{background:#db2777;color:#fff}.btn.c-entrar{background:#e10600;color:#fff}
 .btn.green{background:#1fa34a}
 .btn.ghost{background:#fff;color:#111;border:2px solid #111}
 .btn[disabled]{opacity:.5}
@@ -120,7 +121,7 @@ function telaLogin(){
   app.innerHTML = '<div class="hero"><img src="logo.png" alt="SP Grifes" width="150" height="93"><p>SEPARAÇÃO DE PEDIDOS</p></div><div class="card"><h2 style="margin-top:0">Entrar</h2>' +
     '<label for="n">Seu nome</label><input id="n" type="text" autocomplete="username" autocapitalize="words">' +
     '<label for="s">Sua senha</label><input id="s" type="password" autocomplete="current-password">' +
-    '<div class="err" id="e"></div><button class="btn" id="go">Entrar</button></div>';
+    '<div class="err" id="e"></div><button class="btn c-entrar" id="go">Entrar</button></div>';
   var go = function(){
     var b = document.getElementById("go"); b.disabled = true; b.textContent = "Entrando...";
     chamar("login", { nome: document.getElementById("n").value, senha: document.getElementById("s").value }).then(function(j){
@@ -182,7 +183,7 @@ function pintarLista(j){
   var pesoP = function(x){ return x.prioridade === "retirada" ? 0 : 1; };
   var top = fal.concat(pen, con).filter(ehP).sort(function(a, b){ return pesoP(a) - pesoP(b); });
   fal = fal.filter(function(x){ return !ehP(x); }); pen = pen.filter(function(x){ return !ehP(x); }); con = con.filter(function(x){ return !ehP(x); });
-  var h = '<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn gold" id="at" style="margin:0">Atualizar</button></div><button class="btn green" id="rt" style="margin:0 0 12px">Envia pra loja</button>';
+  var h = '<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn c-atualizar" id="at" style="margin:0">Atualizar</button></div><button class="btn c-loja" id="rt" style="margin:0 0 12px">Envia pra loja</button>';
   h += '<input id="lq" type="search" inputmode="search" autocomplete="off" placeholder="Buscar pelo número do pedido ou nome" value="' + esc(LQ) + '" style="width:100%;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #d9b44a;border-radius:12px;margin-bottom:12px">';
   if (top.length) { h += '<h2>Retirada em mãos e excursão (' + top.length + ')</h2>'; top.forEach(function(p){ h += linha(p); }); }
   if (atr.length) h += blocoAtrasados(atr);
@@ -224,7 +225,7 @@ function blocoAtrasados(l){
   function etiq(p){
     if (p.retirada) return "";
     var eu = API.replace("separacao-site","separacao-etiqueta") + '?p=' + encodeURIComponent(p.pedido) + '&t=' + encodeURIComponent(TOKEN);
-    return '<a class="btn gold" style="display:block;text-align:center;text-decoration:none;margin:8px 0" target="_blank" rel="noopener" href="' + eu + '">Imprimir etiqueta dos Correios</a>';
+    return '<a class="btn c-etiqueta" style="display:block;text-align:center;text-decoration:none;margin:8px 0" target="_blank" rel="noopener" href="' + eu + '">Imprimir etiqueta dos Correios</a>';
   }
   function cabeca(p, a){
     return '<b>#' + esc(p.pedido) + '</b><span class="c">' + esc(p.cliente || "") + '</span>' +
@@ -237,7 +238,7 @@ function blocoAtrasados(l){
     jaSep.forEach(function(p){
       var a = p.alerta || {};
       h += '<div class="atr-item ok">' + cabeca(p, a) + etiq(p);
-      h += '<button class="btn" data-p="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0;background:#9b7edc;color:#fff">' + 'Abrir o pedido' + '</button>';
+      h += '<button class="btn c-abrir" data-p="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0">' + 'Abrir o pedido' + '</button>';
       h += '<span class="s" style="font-size:13px;line-height:1.4;display:block;margin-top:4px"><b style="font-weight:700;font-size:13px;color:#333">' + (a.manual ? (a.separou ? esc(a.separou) + ' confirmou' : 'Confirmado pela equipe') + (a.separou_em ? ' em ' + esc(a.separou_em) : '') + ', sem fotos' : 'Já separado' + (a.separou ? ' por ' + esc(a.separou) : '') + (a.separou_em ? ' em ' + esc(a.separou_em) : '')) + '.</b></span>'  + '</div>';
     });
   }
@@ -249,8 +250,8 @@ function blocoAtrasados(l){
       var a = p.alerta || {};
       h += '<div class="atr-item">' + cabeca(p, a);
       if (p.compra) h += '<span class="s">Compra em <b>' + esc(p.compra) + '</b></span>';
-      h += '<button class="btn" data-p="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0">Ver o pedido (o que separar)</button>';
-      h += '<button class="btn" data-ja="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0;background:#0b7a3b;color:#fff">Já está separado e etiquetado</button>';
+      h += '<button class="btn c-abrir" data-p="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0">Ver o pedido (o que separar)</button>';
+      h += '<button class="btn c-jasep" data-ja="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0">Já está separado e etiquetado</button>';
       h += etiq(p) + '</div>';
     });
   }
@@ -298,12 +299,12 @@ function desenhar(j){
   h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b style="font-size:22px">#' + esc(j.pedido) + '</b><div style="color:#555">' + esc(j.cliente) + '</div></div><span class="tag ' + esc(j.status) + '">' + esc(ROTULO[j.status] || j.status) + '</span></div>';
   if (j.retirada) h += '<div class="aviso info" style="margin-top:10px">Retirada na loja. Não tem etiqueta dos Correios.</div>';
   if (!j.retirada) {
-    if (j.tem_etiqueta) { var eu = API.replace("separacao-site","separacao-etiqueta") + '?p=' + encodeURIComponent(j.pedido) + '&t=' + encodeURIComponent(TOKEN); h += '<a class="btn gold" style="display:block;text-align:center;text-decoration:none;margin-top:12px" target="_blank" rel="noopener" href="' + eu + '">Imprimir etiqueta dos Correios</a>'; }
+    if (j.tem_etiqueta) { var eu = API.replace("separacao-site","separacao-etiqueta") + '?p=' + encodeURIComponent(j.pedido) + '&t=' + encodeURIComponent(TOKEN); h += '<a class="btn c-etiqueta" style="display:block;text-align:center;text-decoration:none;margin-top:12px" target="_blank" rel="noopener" href="' + eu + '">Imprimir etiqueta dos Correios</a>'; }
     else h += '<div class="dica" style="margin-top:10px">A etiqueta ainda não está disponível.</div>';
   }
   h += '</div>';
 
-  if (j.veredito === "confirmado_manual") h += '<button class="btn" id="desf" style="display:block;width:100%;margin:10px 0 0;background:#eee;color:#333">Desfazer confirmação</button>';
+  if (j.veredito === "confirmado_manual") h += '<button class="btn c-desfazer" id="desf" style="display:block;width:100%;margin:10px 0 0">Desfazer confirmação</button>';
   h += '<h2>O que separar</h2><div class="card">';
   (j.itens || []).forEach(function(i, n){ h += '<div class="item" style="display:flex;gap:12px;align-items:center"><div class="ft" data-n="' + n + '" style="width:96px;height:120px;flex:none;background:#f0eee9;border-radius:10px;overflow:hidden"></div><div><b>' + esc(i.produto) + '</b><br>' + esc(i.cor) + '<br><span class="t" style="font-size:22px;margin-top:6px">' + esc(i.tamanho) + '</span> Qtd: <b style="font-size:22px">' + i.qtd + '</b></div></div>'; });
   (function(){ var tot = 0; (j.itens || []).forEach(function(i){ tot += Number(i.qtd) || 0; }); if (tot) h += '<div class="item" style="text-align:center;font-size:20px;background:#fff7d6;border-radius:10px;padding:12px"><b>Total do pedido: ' + tot + (tot === 1 ? ' peça' : ' peças') + '</b></div>'; })();
@@ -320,13 +321,13 @@ function desenhar(j){
   h += '</div>';
   if (!fechado) {
     h += '<input id="arq" type="file" accept="image/*" multiple style="display:none">';
-    h += '<button class="btn gold" id="add">📷 Foto</button>';
+    h += '<button class="btn c-foto" id="add">📷 Foto</button>';
     h += '<div class="err" id="e"></div>';
   }
   h += '</div>';
-  if (!fechado && j.status !== "conferindo") h += '<button class="btn green" id="fim"' + ((j.fotos || []).length ? '' : ' disabled') + '>Terminei de separar</button>';
+  if (!fechado && j.status !== "conferindo") h += '<button class="btn c-terminei" id="fim"' + ((j.fotos || []).length ? '' : ' disabled') + '>Terminei de separar</button>';
   if (!fechado && j.status === "faltou") h += '<div class="aviso info"><b>Marcado: faltou peça.</b> Quando a peça chegar, tire as fotos e aperte Terminei.</div>';
-  else if (!fechado && j.status !== "conferindo") h += '<button class="btn ghost" id="falta" style="border-color:#9a4b00;color:#9a4b00">Faltou peça</button>';
+  else if (!fechado && j.status !== "conferindo") h += '<button class="btn c-faltou" id="falta">Faltou peça</button>';
   app.innerHTML = h;
   document.getElementById("v").onclick = telaLista; mostrarOcup();
   var df = document.getElementById("desf");
@@ -429,11 +430,11 @@ function linhaRet(p, tipo){
   if (tipo === "entregue" && p.foto) info += '<a class="c" style="display:block;font-size:12px" target="_blank" href="' + esc(p.foto) + '">Ver foto da entrega</a>';
   if (tipo === "pronto" && !p.recebido_em && PERFIL !== "retirada") info += '<span style="display:block;font-size:11px;color:#8a6500;margin-top:4px">Ainda não confirmado pela loja</span>';
   var bt = '';
-  if (tipo === "aguardando" && PERFIL !== "retirada") bt = '<button class="btn gold" data-r="pronto" data-p="' + esc(p.pedido) + '">Pronto para despachar</button>';
+  if (tipo === "aguardando" && PERFIL !== "retirada") bt = '<button class="btn c-despachar" data-r="pronto" data-p="' + esc(p.pedido) + '">Pronto para despachar</button>';
   if (tipo === "pronto" && PERFIL === "retirada") bt = p.recebido_em
-    ? '<button class="btn green" data-r="entregue" data-p="' + esc(p.pedido) + '">Entregue ao cliente (tirar foto)</button><button class="btn ghost" style="font-size:14px;padding:10px" data-r="desrecebi" data-p="' + esc(p.pedido) + '">Desfazer o recebi</button>'
-    : '<button class="btn gold" data-r="recebi" data-p="' + esc(p.pedido) + '">Recebi aqui na loja</button>';
-  if (tipo === "entregue" && PERFIL === "retirada") bt = '<button class="btn ghost" style="font-size:14px;padding:10px" data-r="desfazer" data-p="' + esc(p.pedido) + '">Desfazer (voltar para disponível)</button>';
+    ? '<button class="btn c-entregue" data-r="entregue" data-p="' + esc(p.pedido) + '">Entregue ao cliente (tirar foto)</button><button class="btn c-desfazer" style="font-size:14px;padding:10px" data-r="desrecebi" data-p="' + esc(p.pedido) + '">Desfazer o recebi</button>'
+    : '<button class="btn c-recebi" data-r="recebi" data-p="' + esc(p.pedido) + '">Recebi aqui na loja</button>';
+  if (tipo === "entregue" && PERFIL === "retirada") bt = '<button class="btn c-desfazer" style="font-size:14px;padding:10px" data-r="desfazer" data-p="' + esc(p.pedido) + '">Desfazer (voltar para disponível)</button>';
   var er = p.erro ? '<div class="err">' + esc(p.erro) + '</div>' : '';
   return '<div class="card" style="margin-bottom:10px"><b style="font-size:20px">#' + esc(p.pedido) + '</b>' + (p.pecas ? ' <span class="tag">' + esc(p.pecas) + ' peça(s)</span>' : '') + (p.tipo === "excursao" ? ' <span class="tag" style="background:#e6dcff;color:#4b22b5">Excursão</span>' : '') + (tipo === "aguardando" ? (p.separado ? ' <span class="tag" style="background:#d6f0dc;color:#1b6b34">Já separado</span>' : ' <span class="tag" style="background:#fff3cd;color:#8a6500">Ainda separando</span>') : '') + '<b style="display:block;font-size:18px;margin-top:4px;color:#111">' + esc(p.cliente || "") + '</b>' + (p.compra ? '<span class="c" style="display:block">Compra em ' + esc(p.compra) + '</span>' : '') + st + info + er + bt + '</div>';
 }
@@ -465,9 +466,9 @@ function pintarRet(j){
   var foco = document.activeElement && document.activeElement.id === "bq", pos = foco ? document.activeElement.selectionStart : 0;
   var aguard = filtraRet(j.aguardando || []), prontos = filtraRet(j.prontos || []), entr = filtraRet(j.entregues || []);
   var busca = '<input id="bq" type="search" inputmode="search" autocomplete="off" placeholder="Buscar pelo número do pedido ou nome" value="' + esc(RET_Q) + '" style="width:100%;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #d9b44a;border-radius:12px;margin-bottom:12px">';
-  var h = '<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn gold" id="at" style="margin:0">Atualizar</button></div>' + busca;
+  var h = '<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn c-atualizar" id="at" style="margin:0">Atualizar</button></div>' + busca;
   if (PERFIL !== "retirada") {
-    h = '<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn" id="vt" style="margin:0">Voltar</button><button class="btn gold" id="at" style="margin:0">Atualizar</button></div>' + busca;
+    h = '<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn" id="vt" style="margin:0">Voltar</button><button class="btn c-atualizar" id="at" style="margin:0">Atualizar</button></div>' + busca;
     h += '<h2>Pronto para despachar: envia pra loja ou excursão (' + aguard.length + ')</h2>';
     if (!aguard.length) h += '<div class="vazio">Nenhum.</div>';
     aguard.forEach(function(p){ h += linhaRet(p, "aguardando"); });
