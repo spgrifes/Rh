@@ -326,7 +326,7 @@ function desenhar(j){
   }
   h += '</div>';
   if (!fechado && j.status !== "conferindo") h += '<button class="btn c-terminei" id="fim"' + ((j.fotos || []).length ? '' : ' disabled') + '>Terminei de separar</button>';
-  if (!fechado && j.status === "faltou") h += '<div class="aviso info"><b>Marcado: faltou peça.</b> Quando a peça chegar, tire as fotos e aperte Terminei.</div>';
+  if (!fechado && j.status === "faltou") h += '<div class="aviso info"><b>Faltou peça' + (j.funcionaria ? ' (marcado por ' + esc(j.funcionaria) + ')' : '') + '.</b> Ligue para o cliente e combine a troca por outra peça. Depois de separar a nova, tire as fotos e aperte Terminei.</div>';
   else if (!fechado && j.status !== "conferindo") h += '<button class="btn c-faltou" id="falta">Faltou peça</button>';
   app.innerHTML = h;
   document.getElementById("v").onclick = telaLista; mostrarOcup();
