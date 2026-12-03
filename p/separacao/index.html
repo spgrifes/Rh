@@ -239,7 +239,7 @@ function blocoAtrasados(l){
       var a = p.alerta || {};
       h += '<div class="atr-item ok">' + cabeca(p, a) + etiq(p);
       if (!a.manual) h += '<button class="btn" data-p="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0;background:#9b7edc;color:#fff">Ver fotos da separação</button>';
-      h += '<span class="s" style="font-size:13px;line-height:1.4;display:block;margin-top:4px"><b style="font-weight:700;font-size:13px;color:#333">' + (a.manual ? (a.separou ? esc(a.separou) + ' confirmou' : 'Confirmado pela equipe') + (a.separou_em ? ' em ' + esc(a.separou_em) : '') + ', sem fotos' : 'Já separado' + (a.separou ? ' por ' + esc(a.separou) : '') + (a.separou_em ? ' em ' + esc(a.separou_em) : '')) + '.</b></span>' + (a.manual ? '<button class="btn" data-des="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0;background:#eee;color:#333">Desfazer confirmação</button>' : '') + '</div>';
+      h += '<span class="s" style="font-size:13px;line-height:1.4;display:block;margin-top:4px"><b style="font-weight:700;font-size:13px;color:#333">' + (a.manual ? (a.separou ? esc(a.separou) + ' confirmou' : 'Confirmado pela equipe') + (a.separou_em ? ' em ' + esc(a.separou_em) : '') + ', sem fotos' : 'Já separado' + (a.separou ? ' por ' + esc(a.separou) : '') + (a.separou_em ? ' em ' + esc(a.separou_em) : '')) + '.</b></span>'  + '</div>';
     });
   }
   // 2) AINDA FALTA SEPARAR: precisa dos dados da compra (abre o pedido) + etiqueta.
@@ -304,6 +304,7 @@ function desenhar(j){
   }
   h += '</div>';
 
+  if (j.veredito === "confirmado_manual") h += '<button class="btn" id="desf" style="display:block;width:100%;margin:10px 0 0;background:#eee;color:#333">Desfazer confirmação</button>';
   h += '<h2>O que separar</h2><div class="card">';
   (j.itens || []).forEach(function(i, n){ h += '<div class="item" style="display:flex;gap:12px;align-items:center"><div class="ft" data-n="' + n + '" style="width:96px;height:120px;flex:none;background:#f0eee9;border-radius:10px;overflow:hidden"></div><div><b>' + esc(i.produto) + '</b><br>' + esc(i.cor) + '<br><span class="t" style="font-size:22px;margin-top:6px">' + esc(i.tamanho) + '</span> Qtd: <b style="font-size:22px">' + i.qtd + '</b></div></div>'; });
   (function(){ var tot = 0; (j.itens || []).forEach(function(i){ tot += Number(i.qtd) || 0; }); if (tot) h += '<div class="item" style="text-align:center;font-size:20px;background:#fff7d6;border-radius:10px;padding:12px"><b>Total do pedido: ' + tot + (tot === 1 ? ' peça' : ' peças') + '</b></div>'; })();
@@ -315,7 +316,6 @@ function desenhar(j){
   if (j.status === "conferindo") h += '<div class="aviso info">A Eva está conferindo agora. Aguarde um instante e atualize.</div>';
 
   h += '<h2>Fotos das peças (' + (j.fotos || []).length + ')</h2><div class="card">';
-  if (!fechado) h += '<div class="dica">Pedido grande? Fotografe um grupo de peças, retire e fotografe o próximo. Pode mandar quantas fotos precisar. Deixe a <b>etiqueta de tamanho aparecendo</b> e o fundo limpo (sem peças de outros pedidos nem documentos), pois a foto vai para o cliente.</div>';
   h += '<div class="fotos" id="grade">';
   (j.fotos || []).forEach(function(f){ h += '<div><img loading="lazy" src="' + esc(f.url) + '" alt="">' + (fechado ? '' : '<button data-d="' + f.id + '" aria-label="Apagar">✕</button>') + '</div>'; });
   h += '</div>';
@@ -330,6 +330,8 @@ function desenhar(j){
   else if (!fechado && j.status !== "conferindo") h += '<button class="btn ghost" id="falta" style="border-color:#9a4b00;color:#9a4b00">Faltou peça</button>';
   app.innerHTML = h;
   document.getElementById("v").onclick = telaLista; mostrarOcup();
+  var df = document.getElementById("desf");
+  if (df) df.onclick = function(){ if (!confirm("Desfazer a confirmação deste pedido?")) return; df.disabled = true; chamar("desfazer_ja_separado", { pedido: j.pedido }).then(function(){ guardar("sep_lista",""); telaLista(); }); };
   ITENS.then(function(x){ (x.itens || []).forEach(function(it, n){ var el = app.querySelector('.ft[data-n="' + n + '"]'); if (el && it.foto) el.innerHTML = '<img src="' + esc(it.foto) + '" alt="" style="width:100%;height:100%;object-fit:contain">'; }); }).catch(function(){});
   Array.prototype.forEach.call(app.querySelectorAll("[data-d]"), function(b){ b.onclick = function(){ if (!confirm("Apagar esta foto?")) return; chamar("apagar_foto", { id: Number(b.getAttribute("data-d")) }).then(function(){ telaPedido(j.pedido); }); }; });
   if (!fechado) {
