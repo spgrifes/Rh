@@ -181,11 +181,11 @@ function pintarLista(j){
   var atr = filtraLista(j.atrasados), fal = filtraLista(j.faltando), pen = filtraLista(j.pendentes), con = filtraLista(j.concluidos);
   var ehP = function(x){ return x.prioridade === "retirada" || x.prioridade === "motoboy" || x.prioridade === "excursao"; };
   var pesoP = function(x){ return x.prioridade === "excursao" ? 1 : 0; };
-  var top = fal.concat(pen, con).filter(ehP).sort(function(a, b){ return pesoP(a) - pesoP(b); });
+  var top = Array.isArray(j.prioritarios) ? filtraLista(j.prioritarios).slice().sort(function(a, b){ return pesoP(a) - pesoP(b); }) : fal.concat(pen, con).filter(ehP).sort(function(a, b){ return pesoP(a) - pesoP(b); });
   fal = fal.filter(function(x){ return !ehP(x); }); pen = pen.filter(function(x){ return !ehP(x); }); con = con.filter(function(x){ return !ehP(x); });
   var h = '<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn c-atualizar" id="at" style="margin:0">Atualizar</button></div><button class="btn c-loja" id="rt" style="margin:0 0 12px">Envia pra loja</button>';
   h += '<div style="display:flex;gap:8px;margin-bottom:12px"><input id="lqn" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Nº do pedido" value="' + esc(LQN) + '" style="width:42%;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #d9b44a;border-radius:12px"><input id="lq" type="text" inputmode="text" autocapitalize="none" autocomplete="off" placeholder="Nome do cliente" value="' + esc(LQ) + '" style="width:58%;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #d9b44a;border-radius:12px"></div>';
-  if (top.length) { h += '<h2>Motoboy, retirada em mãos e excursão (' + top.length + ')</h2>'; top.forEach(function(p){ h += linha(p); }); }
+  if (top.length) { h += '<h2>No topo até despachar (' + top.length + ')</h2>'; top.forEach(function(p){ h += linha(p); }); }
   if (atr.length) h += blocoAtrasados(atr);
   if (fal.length) { h += '<h2>Faltou peça (' + fal.length + ')</h2>'; fal.forEach(function(p){ h += linha(p); }); }
   h += '<h2>Para separar (' + pen.length + ')</h2>';
@@ -204,6 +204,7 @@ function pintarLista(j){
   lqn.oninput = function(){ var v = lqn.value.replace(/\D/g, ""); LQN = v; if (lqn.value !== v) lqn.value = v; pintarLista(LJ); };
   if (foco) { var fe = document.getElementById(foco); fe.focus(); try { fe.setSelectionRange(pos, pos); } catch(e){} }
   Array.prototype.forEach.call(app.querySelectorAll("[data-p]"), function(el){ el.onclick = function(){ telaPedido(el.getAttribute("data-p")); }; });
+  Array.prototype.forEach.call(app.querySelectorAll("[data-mot]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); var ped = el.getAttribute("data-mot"); if (!confirm("Confirmar que o motoboy retirou o pedido #" + ped + "?")) return; el.disabled = true; el.textContent = "Salvando..."; chamar("motoboy_retirou", { pedido: ped }).then(function(){ telaLista(); }); }; });
   Array.prototype.forEach.call(app.querySelectorAll("[data-ja]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); if (!confirm("Confirmar que este pedido já está separado e com a etiqueta colada?")) return; el.disabled = true; el.textContent = "Salvando..."; chamar("ja_separado", { pedido: el.getAttribute("data-ja") }).then(function(j){ if (j && j.ok) { guardar("sep_lista",""); telaLista(); } else { el.disabled = false; el.textContent = "Já está separado e etiquetado"; alert((j && j.erro) || "Não consegui salvar. Tente de novo."); } }); }; });
   Array.prototype.forEach.call(app.querySelectorAll("[data-des]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); if (!confirm("Desfazer a confirmação deste pedido?")) return; el.disabled = true; chamar("desfazer_ja_separado", { pedido: el.getAttribute("data-des") }).then(function(){ guardar("sep_lista",""); telaLista(); }); }; });
 }
@@ -274,7 +275,10 @@ function linha(p){
   var oc = p.ocupado ? '<span class="sep-oc"><span class="bolinha"></span>' + (p.ocupado.eu ? 'Você está separando' : esc(p.ocupado.nome) + ' separando') + '</span>' : '';
   var pr = p.prioridade, ex = pr === "excursao" ? " exc" : pr === "motoboy" ? " mot" : "";
   var tg = pr ? '<span class="prio-tag' + ex + '">' + (pr === "retirada" ? "RETIRADA EM MÃOS · SEPARAR PRIMEIRO" : pr === "motoboy" ? "MOTOBOY · SEPARAR PRIMEIRO" : "EXCURSÃO · SEPARAR PRIMEIRO") + '</span><br>' : '';
-  return '<button class="pedido' + (pr ? " prio" + ex : "") + '" data-p="' + esc(p.pedido) + '"><div>' + tg + '<b>#' + esc(p.pedido) + '</b><span class="c">' + esc(p.cliente || "") + (p.fotos ? ' · ' + p.fotos + ' foto(s)' : '') + '</span>' + (p.compra ? '<span class="c" style="display:block">Compra em ' + esc(p.compra) + '</span>' : '') + embalou(p) + prob(p) + oc + '</div><span class="tag ' + esc(p.status) + '">' + esc(ROTULO[p.status] || p.status) + '</span></button>';
+  var sepd = (p.despacho && p.separado) ? '<span class="c" style="display:block;font-weight:700;color:#166534">Já separado. Falta despachar.</span>' : '';
+  var btn = '<button class="pedido' + (pr ? " prio" + ex : "") + '" data-p="' + esc(p.pedido) + '"><div>' + tg + '<b>#' + esc(p.pedido) + '</b><span class="c">' + esc(p.cliente || "") + (p.fotos ? ' · ' + p.fotos + ' foto(s)' : '') + '</span>' + (p.compra ? '<span class="c" style="display:block">Compra em ' + esc(p.compra) + '</span>' : '') + embalou(p) + sepd + prob(p) + oc + '</div><span class="tag ' + esc(p.status) + '">' + esc(ROTULO[p.status] || p.status) + '</span></button>'
+  if (p.despacho === "motoboy" && p.separado) return '<div>' + btn + '<button class="btn c-despachar" data-mot="' + esc(p.pedido) + '" style="display:block;width:100%;margin:-4px 0 14px">Motoboy retirou</button></div>';
+  return btn;
 }
 
 /* ---------- pedido ---------- */
