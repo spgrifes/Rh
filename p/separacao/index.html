@@ -237,7 +237,7 @@ function blocoAtrasados(l){
     jaSep.forEach(function(p){
       var a = p.alerta || {};
       h += '<div class="atr-item ok">' + cabeca(p, a) + etiq(p);
-      if (!a.manual) h += '<button class="btn" data-p="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0;background:#9b7edc;color:#fff">Ver fotos da separação</button>';
+      h += '<button class="btn" data-p="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0;background:#9b7edc;color:#fff">' + (a.manual ? 'Abrir o pedido' : 'Ver fotos da separação') + '</button>';
       h += '<span class="s" style="font-size:13px;line-height:1.4;display:block;margin-top:4px"><b style="font-weight:700;font-size:13px;color:#333">' + (a.manual ? (a.separou ? esc(a.separou) + ' confirmou' : 'Confirmado pela equipe') + (a.separou_em ? ' em ' + esc(a.separou_em) : '') + ', sem fotos' : 'Já separado' + (a.separou ? ' por ' + esc(a.separou) : '') + (a.separou_em ? ' em ' + esc(a.separou_em) : '')) + '.</b></span>'  + '</div>';
     });
   }
