@@ -22,9 +22,8 @@ a{color:#3f8f6f}
 <body><header><b>SP GRIFES</b><span>Moda masculina no Brás, São Paulo</span></header><main>
 <h1>Pague com Pix</h1>
 <p class="sub" id="ped">Carregando seu pedido...</p>
-<button class="btn" id="cp" type="button" disabled>Copiar código Pix</button>
 <ol class="passos">
-<li>Toque em <b>Copiar código Pix</b>.</li>
+<li>Role até o fim e toque em <b>Copiar código Pix</b>.</li>
 <li>Abra o app do seu banco e escolha <b>Pix</b> &rarr; <b>Pix Copia e Cola</b>.</li>
 <li>Cole o código e confirme o pagamento.</li>
 </ol>
@@ -39,7 +38,7 @@ a{color:#3f8f6f}
 <script>
 (function(){
   var t=(new URLSearchParams(location.search).get("t")||"");
-  var b2=document.getElementById("cp2"),b=document.getElementById("cp"),cod=document.getElementById("cod"),ped=document.getElementById("ped");
+  var b=document.getElementById("cp2"),b2=b,cod=document.getElementById("cod"),ped=document.getElementById("ped");
   if(!/^[a-f0-9]{6,16}$/.test(t)){ped.textContent="Link inválido. Fale com a equipe.";return;}
   fetch("https://cuiqmczhtcrrxafmzmhh.supabase.co/functions/v1/eva-pix?t="+t).then(function(r){return r.json()}).then(function(j){
     if(!j.ok){ped.textContent="Não achei o código deste pedido. Fale com a equipe.";return;}
