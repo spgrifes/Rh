@@ -33,6 +33,7 @@ details.atr .atrg>*{grid-column:1/-1}
 details.atr .atrg>.atr-item{grid-column:auto}
 h2{font-size:17px}
 }
+.faixa{margin:30px 0 12px;padding:13px 16px;border-radius:12px;color:#fff;font-size:20px;font-weight:600;letter-spacing:.2px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
 .repetido{background:#fde8e6;border:4px solid #c0392b;border-radius:16px;padding:22px 18px;margin:12px 0;text-align:center}
 .repetido .rep-t{font-size:24px;font-weight:800;color:#a31c10;line-height:1.2}
 .repetido .rep-n{font-size:18px;font-weight:700;margin-top:10px;color:#333}
@@ -219,6 +220,7 @@ function blocoAgu(){
   return h + '</details>';
 }
 
+function faixa(t, cor){ return '<div class="faixa" style="background:' + cor + '">' + esc(t) + '</div>'; }
 function filtraLista(l){
   var q = semAcento(LQ).trim(), n = LQN.trim(); if ((!q && !n) || !Array.isArray(l)) return l || [];
   return l.filter(function(p){ return (!n || String(p.pedido).indexOf(n) >= 0) && (!q || semAcento(p.cliente || "").indexOf(q) >= 0); });
@@ -236,13 +238,13 @@ function pintarLista(j){
   h += botaoAcomp(j);
   var lupa = function(k){ return '<button type="button" data-lupa="' + k + '" aria-label="Pesquisar" style="flex:0 0 auto;padding:0 18px;border:0;border-radius:12px;background:#1d6fe0;color:#fff;font-size:17px;font-weight:600;cursor:pointer">Buscar</button>'; };
   h += '<div class="busca" style="display:flex;gap:16px;margin-bottom:12px;flex-wrap:wrap"><div style="display:flex;gap:6px;flex:1 1 220px"><input id="lqn" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="search" autocomplete="off" placeholder="Nº do pedido" value="' + esc(LQN) + '" style="flex:1;min-width:0;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #d9b44a;border-radius:12px">' + lupa("n") + '</div><div style="display:flex;gap:6px;flex:1 1 220px"><input id="lq" type="text" inputmode="text" enterkeyhint="search" autocapitalize="none" autocomplete="off" placeholder="Nome do cliente" value="' + esc(LQ) + '" style="flex:1;min-width:0;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #d9b44a;border-radius:12px">' + lupa("q") + '</div></div>';
-  if (top.length) { h += '<h2>No topo até despachar (' + top.length + ')</h2>'; top.forEach(function(p){ h += linha(p); }); }
+  if (top.length) { h += faixa('No topo até despachar (' + top.length + ')', '#4338ca'); top.forEach(function(p){ h += linha(p); }); }
   if (atr.length) h += blocoAtrasados(atr);
-  if (fal.length) { h += '<h2>Faltou peça (' + fal.length + ')</h2>'; fal.forEach(function(p){ h += linha(p); }); }
-  h += '<h2>Para separar (' + pen.length + ')</h2>';
+  if (fal.length) { h += faixa('Faltou peça (' + fal.length + ')', '#b45309'); fal.forEach(function(p){ h += linha(p); }); }
+  h += faixa('Para separar (' + pen.length + ')', '#111');
   if (!pen.length) h += '<div class="vazio">' + ((LQ.trim() || LQN.trim()) ? 'Nenhum pedido encontrado nesta lista.' : 'Nenhum pedido esperando. Bom trabalho!') + '</div>';
   pen.forEach(function(p){ h += linha(p); });
-  if (con.length) { h += '<h2>Separados recentes</h2>'; con.forEach(function(p){ h += linha(p); }); }
+  if (con.length) { h += faixa('✔ Separados recentes (' + con.length + ')', '#15803d'); con.forEach(function(p){ h += linha(p); }); }
   app.innerHTML = h;
   var ba = document.getElementById("bacomp"); if (ba) ba.onclick = function(){ telaAcomp(""); };
   var dt = app.querySelector("details.atr"); if (dt) dt.addEventListener("toggle", function(){ if (!LQ.trim() && !LQN.trim()) window.ATR_AB = dt.open; });
