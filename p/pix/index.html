@@ -30,6 +30,7 @@ a{color:#3f8f6f}
 </ol>
 <p class="ou">ou aponte a câmera do app do banco para o QR Code</p>
 <div id="qrbox"></div>
+<button class="btn" id="cp2" type="button" disabled style="margin-top:18px">Copiar código Pix</button>
 <textarea id="cod" readonly></textarea>
 <p class="nota">Se você já pagou, pode ignorar esta página. Dúvidas? <a href="https://spgrifes.github.io/Rh/p/equipe/">Fale com a equipe</a>.</p>
 </main>
@@ -38,15 +39,15 @@ a{color:#3f8f6f}
 <script>
 (function(){
   var t=(new URLSearchParams(location.search).get("t")||"");
-  var b=document.getElementById("cp"),cod=document.getElementById("cod"),ped=document.getElementById("ped");
+  var b2=document.getElementById("cp2"),b=document.getElementById("cp"),cod=document.getElementById("cod"),ped=document.getElementById("ped");
   if(!/^[a-f0-9]{6,16}$/.test(t)){ped.textContent="Link inválido. Fale com a equipe.";return;}
   fetch("https://cuiqmczhtcrrxafmzmhh.supabase.co/functions/v1/eva-pix?t="+t).then(function(r){return r.json()}).then(function(j){
     if(!j.ok){ped.textContent="Não achei o código deste pedido. Fale com a equipe.";return;}
     ped.textContent="Pedido #"+j.pedido;
-    cod.value=j.pix; b.disabled=false;
+    cod.value=j.pix; b.disabled=false; b2.disabled=false;
     try{new QRCode(document.getElementById("qrbox"),{text:j.pix,width:220,height:220,correctLevel:QRCode.CorrectLevel.L});}catch(e){}
-    b.onclick=function(){
-      var done=function(){b.textContent="Código copiado! Agora cole no app do banco";b.className="btn ok";};
+    b.onclick=b2.onclick=function(){
+      var done=function(){[b,b2].forEach(function(x){x.textContent="Código copiado! Agora cole no app do banco";x.className="btn ok";});};
       if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(j.pix).then(done,function(){cod.select();document.execCommand("copy");done();});}
       else{cod.select();cod.setSelectionRange(0,99999);document.execCommand("copy");done();}
     };
