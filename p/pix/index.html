@@ -3,7 +3,9 @@
 <title>Pix - SP Grifes</title><meta name="robots" content="noindex">
 <style>
 body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#fff;color:#222}
+header{background:#c4161c;color:#fff;text-align:center;padding:16px 12px}header b{display:block;font-size:22px;letter-spacing:3px}header span{font-size:13px;opacity:.9}
 main{max-width:460px;margin:0 auto;padding:28px 20px 40px}
+footer{background:#f4f4f4;color:#666;text-align:center;padding:20px 16px;font-size:13px;line-height:1.7}footer a{color:#444}
 h1{font-size:22px;margin:0 0 4px}
 .sub{color:#666;margin:0 0 22px;font-size:15px}
 .btn{display:block;width:100%;box-sizing:border-box;border:0;border-radius:12px;background:#c4161c;color:#fff;font-size:18px;font-weight:700;padding:17px;cursor:pointer}
@@ -15,7 +17,7 @@ textarea{width:100%;box-sizing:border-box;height:110px;margin-top:12px;font-size
 a{color:#c4161c}
 .nota{margin-top:22px;color:#777;font-size:13px}
 </style></head>
-<body><main>
+<body><header><b>SP GRIFES</b><span>Moda masculina no Brás, São Paulo</span></header><main>
 <h1>Pague com Pix</h1>
 <p class="sub" id="ped">Carregando seu pedido...</p>
 <button class="btn" id="cp" type="button" disabled>Copiar código Pix</button>
@@ -28,6 +30,7 @@ a{color:#c4161c}
 <textarea id="cod" readonly></textarea></details>
 <p class="nota">Se você já pagou, pode ignorar esta página. Dúvidas? <a href="https://spgrifes.github.io/Rh/p/equipe/">Fale com a equipe</a>.</p>
 </main>
+<footer>SP Grifes · Brás, São Paulo<br><a href="https://www.spgrifes.com.br">spgrifes.com.br</a> · <a href="https://spgrifes.github.io/Rh/p/equipe/">Falar com a equipe</a><br>Pagamento seguro por Pix</footer>
 <script>
 (function(){
   var t=(new URLSearchParams(location.search).get("t")||"");
