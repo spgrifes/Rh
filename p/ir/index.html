@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SP Grifes</title><meta name="robots" content="noindex">
+<style>body{font-family:system-ui,sans-serif;text-align:center;padding:48px 20px;color:#222}a{color:#b00}</style></head>
+<body><p>Abrindo, um instante...</p><p><a id="b" href="https://www.spgrifes.com.br">Se não abrir, toque aqui</a></p>
+<script>
+(function(){
+  var t=(new URLSearchParams(location.search).get("t")||"");
+  var d="https://www.spgrifes.com.br";
+  if(/^[a-f0-9]{6,16}$/.test(t)) d="https://cuiqmczhtcrrxafmzmhh.supabase.co/functions/v1/eva-link?t="+t;
+  document.getElementById("b").href=d;
+  location.replace(d);
+})();
+</script></body></html>
