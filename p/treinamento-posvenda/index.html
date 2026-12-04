@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Treinamento do Pós-venda</title>
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#2f2a26;font-family:'Patrick Hand',Comic Sans MS,cursive;color:#1d2b3a}
+.wrap{max-width:560px;margin:0 auto;padding:10px}
+.board{background:#fff;border:10px solid #8a6a4a;border-radius:10px;min-height:68vh;padding:18px 16px;position:relative;box-shadow:inset 0 0 40px #e8eef2}
+.tag{font-size:15px;color:#6b7b8a;margin-bottom:6px}
+h1{font-size:30px;margin:4px 0 12px;color:#c0392b;line-height:1.1}
+.l{font-size:23px;line-height:1.25;margin:9px 0;opacity:0;transform:translateY(8px);transition:all .6s}
+.l.on{opacity:1;transform:none}
+.ok{color:#1e8e5a}.no{color:#c0392b}.az{color:#2563b8}
+.arrow{color:#2563b8;font-size:26px}
+.box{display:inline-block;border:3px solid #1d2b3a;border-radius:12px;padding:3px 12px;margin:2px}
+.box.g{border-color:#1e8e5a;color:#1e8e5a}.box.r{border-color:#c0392b;color:#c0392b}.box.b{border-color:#2563b8;color:#2563b8}
+.bar{display:flex;gap:8px;margin-top:10px}
+button{flex:1;font-family:inherit;font-size:21px;padding:12px;border:0;border-radius:12px;background:#1e8e5a;color:#fff}
+button.s{background:#e9e4dc;color:#333}
+.dots{text-align:center;margin-top:8px;color:#bbb;font-size:14px}
+</style></head><body><div class="wrap">
+<div class="board" id="b"></div>
+<div class="bar"><button class="s" id="ant">◀</button><button id="play">▶ Ouvir e assistir</button><button class="s" id="prox">▶▶</button></div>
+<div class="dots" id="d"></div></div>
+<script>
+const S=[
+{t:"Atendimento SP Grifes",h:"Seu painel de pós-venda",f:"Cena 1 de 7",
+ L:["A <span class=az>Eva</span> atende o cliente <b>primeiro</b>.","Você entra <b>só quando ela precisa</b> de uma pessoa.","Este vídeo mostra <span class=ok>quando você pega</span> e <span class=no>quando não pega</span>."],
+ v:"Oi! Este é o treinamento do painel do pós-venda. A Eva atende o cliente primeiro. Você entra só quando ela precisa de uma pessoa. Vou mostrar quando você pega a conversa, e quando não pega."},
+{t:"O caminho de uma conversa",h:"Como a conversa anda",f:"Cena 2 de 7",
+ L:["<span class='box'>Cliente chama</span> <span class=arrow>→</span> <span class='box b'>Eva responde</span>","Se a Eva resolve: <span class=ok>acabou. Você não faz nada.</span>","Se a Eva não resolve: a conversa vira <span class='box r'>PENDENTE</span> e sobe para o topo da sua lista."],
+ v:"O cliente chama no WhatsApp e a Eva responde. Se a Eva resolve, acabou, você não faz nada. Se ela não consegue resolver, a conversa vira pendente e sobe para o topo da sua lista."},
+{t:"Quando VOCÊ pega",h:"Você pega quando...",f:"Cena 3 de 7",
+ L:["<span class=ok>✔</span> peça com <b>defeito</b>, errada ou faltando","<span class=ok>✔</span> <b>troca</b> ou devolução","<span class=ok>✔</span> problema de <b>pagamento</b>, cobrança ou estorno","<span class=ok>✔</span> <b>nota fiscal</b>","<span class=ok>✔</span> entrega parada, ou diz que <b>não recebeu</b> o que consta entregue","<span class=ok>✔</span> cliente <b>bravo</b> ou que pede uma pessoa","<span class=ok>✔</span> faltou peça na separação"],
+ v:"Você pega quando for: peça com defeito, errada ou faltando. Troca ou devolução. Problema de pagamento, cobrança ou estorno. Nota fiscal. Entrega parada, ou cliente que diz que não recebeu o que consta como entregue. Cliente bravo, ou que pede uma pessoa. E quando faltou peça na separação."},
+{t:"Quando você NÃO pega",h:"Você NÃO precisa pegar quando...",f:"Cena 4 de 7",
+ L:["<span class=no>✘</span> \"Onde está meu pedido?\" e <b>rastreio</b>","<span class=no>✘</span> horário e endereço da loja","<span class=no>✘</span> como chegar na loja","<span class=no>✘</span> regras de troca, frete e pagamento (só explicar)","<span class=no>✘</span> quem quer <b>comprar</b>: a Eva manda para o <b>site</b>","A Eva resolve tudo isso sozinha. <span class=az>Deixa com ela!</span>"],
+ v:"Você não precisa pegar quando o cliente só quer saber onde está o pedido ou o rastreio. Horário e endereço da loja. Como chegar. Regras de troca, frete e pagamento, que a Eva só explica. E quem quer comprar: a Eva manda para o site. A Eva resolve tudo isso sozinha. Deixa com ela."},
+{t:"Passo a passo",h:"Atendendo no painel",f:"Cena 5 de 7",
+ L:["<b>1.</b> Abra o link e entre com seu nome e senha","<b>2.</b> Veja os <span class='box r'>pendentes</span> no topo","<b>3.</b> Toque na conversa e <b>leia o motivo</b>","<b>4.</b> Toque em <span class='box g'>Assumir</span>","<b>5.</b> Escreva e toque em <span class='box b'>Enviar</span>"],
+ v:"Passo um: abra o link e entre com seu nome e senha. Passo dois: veja os pendentes no topo. Passo três: toque na conversa e leia o motivo que a Eva escreveu. Passo quatro: toque em Assumir. Passo cinco: escreva a resposta e toque em Enviar."},
+{t:"Terminou?",h:"Quando acabar",f:"Cena 6 de 7",
+ L:["Problema resolvido? Toque em <span class='box b'>Devolver p/ Eva</span>","A Eva volta a atender essa pessoa.","Se <b>não</b> devolver, a conversa fica com você."],
+ v:"Quando resolver o problema, toque em Devolver para a Eva. Ela volta a atender essa pessoa. Se você não devolver, a conversa fica com você."},
+{t:"Regras de ouro",h:"Cuidado!",f:"Cena 7 de 7",
+ L:["⏰ Atendimento: <b>segunda a sexta, 7h às 16h</b>","⏳ O WhatsApp só deixa responder livre até <b>24 horas</b> depois da última mensagem do cliente","🚫 <b>Não venda</b> pelo WhatsApp: mande o cliente para o site","🚫 Nunca peça Pix, senha ou cartão, e nunca passe telefone"],
+ v:"Regras de ouro. Atendimento de segunda a sexta, das sete às dezesseis horas. O WhatsApp só deixa você responder livre até vinte e quatro horas depois da última mensagem do cliente. Não venda pelo WhatsApp, mande o cliente para o site. E nunca peça Pix, senha ou cartão, e nunca passe telefone. Pronto, é isso! Bom atendimento."}
+];
+let i=0,tm=[],auto=false;const b=document.getElementById('b');
+function show(n){i=(n+S.length)%S.length;const s=S[i];tm.forEach(clearTimeout);tm=[];
+ b.innerHTML=`<div class=tag>${s.f}</div><h1>${s.h}</h1>`+s.L.map(x=>`<div class=l>${x}</div>`).join('');
+ const ls=[...b.querySelectorAll('.l')];const gap=Math.max(1500,(s.v.length*62)/ls.length);
+ ls.forEach((e,k)=>tm.push(setTimeout(()=>e.classList.add('on'),400+k*(auto?gap:350))));
+ document.getElementById('d').textContent=S.map((_,k)=>k==i?'●':'○').join(' ');}
+function falar(){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(S[i].v);u.lang='pt-BR';u.rate=1;
+ const v=speechSynthesis.getVoices().find(x=>/pt-BR/i.test(x.lang));if(v)u.voice=v;
+ u.onend=()=>{if(auto){if(i<S.length-1){show(i+1);falar()}else{auto=false;pl.textContent='▶ Ver de novo'}}};speechSynthesis.speak(u);}
+const pl=document.getElementById('play');
+pl.onclick=()=>{if(auto){auto=false;speechSynthesis.cancel();pl.textContent='▶ Ouvir e assistir';return}
+ auto=true;pl.textContent='⏸ Pausar';if(i==S.length-1&&false)i=0;show(i);falar();};
+document.getElementById('ant').onclick=()=>{speechSynthesis.cancel();auto=false;pl.textContent='▶ Ouvir e assistir';show(i-1)};
+document.getElementById('prox').onclick=()=>{speechSynthesis.cancel();auto=false;pl.textContent='▶ Ouvir e assistir';show(i+1)};
+show(0);document.querySelectorAll('.l').forEach(e=>e.classList.add('on'));
+</script></body></html>
