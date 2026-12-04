@@ -14,6 +14,10 @@ header h1{margin:0;font-size:18px;letter-spacing:.3px}
 header small{display:block;color:#ffe2df;font-size:12px;margin-top:2px}
 header button{background:none;border:1px solid rgba(255,255,255,.6);color:#fff;border-radius:10px;padding:8px 12px;font-size:13px}
 main{max-width:560px;margin:0 auto;padding:14px}
+.repetido{background:#fde8e6;border:4px solid #c0392b;border-radius:16px;padding:22px 18px;margin:12px 0;text-align:center}
+.repetido .rep-t{font-size:24px;font-weight:800;color:#a31c10;line-height:1.2}
+.repetido .rep-n{font-size:18px;font-weight:700;margin-top:10px;color:#333}
+.repetido .rep-x{font-size:19px;margin-top:12px;color:#5a1710;line-height:1.4}
 .card{background:#fff;border-radius:16px;box-shadow:0 1px 6px rgba(0,0,0,.08);padding:16px;margin-bottom:12px}
 label{display:block;font-size:14px;font-weight:600;margin:12px 0 6px}
 input[type=text],input[type=password]{width:100%;font-size:18px;padding:14px;border:2px solid #d8d5cd;border-radius:12px;background:#fff}
@@ -144,6 +148,7 @@ function telaLista(){
     if (!j.ok) { if (!c) { app.innerHTML = '<div class="card err">' + esc(j.erro || "Erro") + '</div><button class="btn" id="t">Tentar de novo</button>'; document.getElementById("t").onclick = telaLista; } return; }
     guardar("sep_lista", JSON.stringify(j));
     if (!PEDIDO) { ULT = JSON.stringify(j); pintarLista(j); }
+    carregarAgu();
   });
 }
 var ULT = "", AUTO = null, PRES = null, OCUP = null;
@@ -151,6 +156,7 @@ function iniciarAuto(){
   if (AUTO) clearInterval(AUTO);
   AUTO = setInterval(function(){
     if (PEDIDO || !TOKEN || document.hidden) return;
+    if (Date.now() - AGU_T > 60000) carregarAgu();
     chamar("lista").then(function(j){
       if (!j.ok || PEDIDO) return;
       var t = JSON.stringify(j); if (t === ULT) return;
@@ -171,6 +177,27 @@ function mostrarOcup(){
   el.innerHTML = OCUP ? '<div class="aviso info"><span class="bolinha"></span><b>' + esc(OCUP.nome) + '</b> está separando este pedido desde ' + esc(OCUP.desde || "") + '.</div>' : "";
 }
 var LQ = "", LQN = "", LJ = null;
+var AGU = null, AGU_T = 0;
+function carregarAgu(){
+  if (!TOKEN) return;
+  fetch(API.replace("separacao-site","separacao-aviso") + "?a=aguardando&t=" + encodeURIComponent(TOKEN)).then(function(r){ return r.json(); }).then(function(r){
+    if (!r || !r.ok) return; AGU = r.lista || []; AGU_T = Date.now();
+    if (!PEDIDO && LJ) pintarLista(LJ);
+  }).catch(function(){});
+}
+function blocoAgu(){
+  if (!AGU) return "";
+  var fora = {}; [].concat((LJ && LJ.atrasados) || [], (LJ && LJ.prioritarios) || []).forEach(function(x){ fora[String(x.pedido)] = 1; });
+  var q = semAcento(LQ).trim(), n = LQN.trim();
+  var l = AGU.filter(function(x){ return !fora[x.pedido] && (!n || x.pedido.indexOf(n) >= 0) && (!q || semAcento(x.cliente || "").indexOf(q) >= 0); });
+  if (!l.length) return "";
+  var h = '<details class="acomp"' + ((q || n) ? ' open' : '') + ' style="margin-top:18px"><summary style="font-size:20px;font-weight:700;cursor:pointer;padding:10px 0">✅ Aguardando postagem (' + l.length + ')</summary><div class="dica" style="margin:0 0 8px">Estes já foram separados. Não separe de novo. Falta só postar.</div>';
+  l.forEach(function(x){
+    h += '<div data-p="' + esc(x.pedido) + '" style="background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:16px"><b>#' + esc(x.pedido) + '</b> ' + esc(x.cliente || "") + '<div style="font-size:14px;color:#166534;font-weight:700">' + (x.manual ? 'Confirmado' : 'Separado') + (x.por ? ' por ' + esc(x.por) : '') + (x.quando ? ' ' + esc(x.quando) : '') + (x.dias >= 1 ? ' · parado há ' + x.dias + ' dia' + (x.dias === 1 ? '' : 's') : '') + '</div></div>';
+  });
+  return h + '</details>';
+}
+
 function filtraLista(l){
   var q = semAcento(LQ).trim(), n = LQN.trim(); if ((!q && !n) || !Array.isArray(l)) return l || [];
   return l.filter(function(p){ return (!n || String(p.pedido).indexOf(n) >= 0) && (!q || semAcento(p.cliente || "").indexOf(q) >= 0); });
@@ -192,6 +219,7 @@ function pintarLista(j){
   if (!pen.length) h += '<div class="vazio">' + ((LQ.trim() || LQN.trim()) ? 'Nenhum pedido encontrado nesta lista.' : 'Nenhum pedido esperando. Bom trabalho!') + '</div>';
   pen.forEach(function(p){ h += linha(p); });
   if (con.length) { h += '<h2>Separados recentes</h2>'; con.forEach(function(p){ h += linha(p); }); }
+  h += blocoAgu();
   h += blocoAcomp(filtraLista(j.acompanhamento));
   app.innerHTML = h;
   var da = app.querySelector("details.acomp"); if (da) da.addEventListener("toggle", function(){ if (!LQ.trim() && !LQN.trim()) window.ACO_AB = da.open; });
@@ -293,11 +321,39 @@ function telaPedido(pedido){
   app.innerHTML = '<button class="voltar" id="v">← Voltar</button><div class="vazio">Abrindo o pedido #' + esc(pedido) + '...</div>';
   document.getElementById("v").onclick = telaLista;
   ITENS = fetch(API.replace("separacao-site","separacao-itens") + "?p=" + encodeURIComponent(pedido) + "&t=" + encodeURIComponent(TOKEN)).then(function(r){ return r.json(); }).catch(function(){ return {}; });
+  var AV = fetch(API.replace("separacao-site","separacao-aviso") + "?a=pedido&p=" + encodeURIComponent(pedido) + "&t=" + encodeURIComponent(TOKEN)).then(function(r){ return r.json(); }).catch(function(){ return {}; });
   chamar("detalhe", { pedido: pedido }).then(function(j){
     if (!j.ok) { app.innerHTML = '<button class="voltar" id="v">← Voltar</button><div class="card err">' + esc(j.erro || "Erro") + '</div>'; document.getElementById("v").onclick = telaLista; return; }
-    if (j.itens && j.itens.length) { desenhar(j); return; }
-    ITENS.then(function(x){ j.itens = x.itens || []; desenhar(j); });
+    function seguir(){
+      if (j.itens && j.itens.length) { desenhar(j); return; }
+      ITENS.then(function(x){ j.itens = x.itens || []; desenhar(j); });
+    }
+    AV.then(function(av){
+      if (PEDIDO !== pedido) return;
+      var ja = av && av.ja;
+      if (ja && !LIBERADO[pedido]) { avisoRepetido(pedido, j, ja, function(){ LIBERADO[pedido] = 1; seguir(); }); return; }
+      seguir();
+    });
   });
+}
+/* ---------- aviso vermelho: pedido que já foi separado (a equipe não precisa decorar nada) ---------- */
+var LIBERADO = {};
+function avisoRepetido(pedido, j, ja, abrir){
+  var tit, txt;
+  if (ja.tipo === "play") {
+    tit = "ESTE PEDIDO JÁ FOI SEPARADO";
+    txt = (ja.manual ? (ja.por ? esc(ja.por) + ' confirmou' : 'A equipe confirmou') + ' que ele já estava separado e etiquetado' : 'Separado por <b>' + esc(ja.por || "alguém da equipe") + '</b>') + (ja.quando ? ' ' + esc(ja.quando) : '') + '. Não separe de novo. Falta só postar.';
+  } else if (ja.tipo === "postado") {
+    tit = "ESTE PEDIDO JÁ FOI POSTADO";
+    txt = 'Ele já saiu daqui. Não separe de novo.';
+  } else {
+    tit = "O SITE JÁ MOSTRA OUTRA SITUAÇÃO";
+    txt = 'No site este pedido está como <b>' + esc(ja.site || "") + '</b>. Ele provavelmente já foi separado. Não separe de novo.';
+  }
+  app.innerHTML = '<button class="voltar" id="v">← Voltar</button><div class="repetido"><div class="rep-t">⛔ ' + tit + '</div><div class="rep-n">#' + esc(pedido) + ' · ' + esc(j.cliente || "") + '</div><div class="rep-x">' + txt + '</div></div><button class="btn" id="rv" style="background:#c0392b;color:#fff">Voltar para a lista</button><button class="btn" id="ra" style="background:#fff;color:#7a1710;border:2px solid #c0392b;font-size:15px">Abrir mesmo assim</button>';
+  document.getElementById("v").onclick = telaLista;
+  document.getElementById("rv").onclick = telaLista;
+  document.getElementById("ra").onclick = function(){ if (confirm("Tem certeza? Este pedido já foi separado. Só abra se precisar imprimir a etiqueta ou corrigir algo.")) abrir(); };
 }
 function desenhar(j){
   var fechado = (j.status === "enviado");
