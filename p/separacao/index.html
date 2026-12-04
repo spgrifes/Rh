@@ -141,7 +141,7 @@ function telaLogin(){
 /* ---------- lista ---------- */
 var ROTULO = { novo:"Novo", separando:"Separando", divergente:"Ajustar", duvida:"Ajustar", conferindo:"Conferindo", ok:"Conferido", liberado:"Conferido", enviado:"Concluído", faltou:"Faltou peça" };
 function telaLista(){
-  sairPedido(); PEDIDO = ""; cabecalho(); if (RET_AUTO) { clearInterval(RET_AUTO); RET_AUTO = null; } iniciarAuto();
+  VISAO = ""; sairPedido(); PEDIDO = ""; cabecalho(); if (RET_AUTO) { clearInterval(RET_AUTO); RET_AUTO = null; } iniciarAuto();
   var c = ler("sep_lista");
   if (c) { try { pintarLista(JSON.parse(c)); } catch(e){ c = ""; } }
   if (!c) app.innerHTML = '<div class="vazio">Carregando pedidos...</div>';
@@ -205,6 +205,7 @@ function filtraLista(l){
 }
 function pintarLista(j){
   LJ = j;
+  if (VISAO) { if (VISAO === "acomp") pintarAcomp(); return; }
   var foco = document.activeElement && (document.activeElement.id === "lq" || document.activeElement.id === "lqn") ? document.activeElement.id : "", pos = foco ? document.activeElement.selectionStart : 0;
   var atr = filtraLista(j.atrasados), fal = filtraLista(j.faltando), pen = filtraLista(j.pendentes), con = filtraLista(j.concluidos);
   var ehP = function(x){ return x.prioridade === "retirada" || x.prioridade === "motoboy" || x.prioridade === "excursao"; };
@@ -220,10 +221,9 @@ function pintarLista(j){
   if (!pen.length) h += '<div class="vazio">' + ((LQ.trim() || LQN.trim()) ? 'Nenhum pedido encontrado nesta lista.' : 'Nenhum pedido esperando. Bom trabalho!') + '</div>';
   pen.forEach(function(p){ h += linha(p); });
   if (con.length) { h += '<h2>Separados recentes</h2>'; con.forEach(function(p){ h += linha(p); }); }
-  h += blocoAgu();
-  h += blocoAcomp(filtraLista(j.acompanhamento));
+  h += botaoAcomp(j);
   app.innerHTML = h;
-  var da = app.querySelector("details.acomp"); if (da) da.addEventListener("toggle", function(){ if (!LQ.trim() && !LQN.trim()) window.ACO_AB = da.open; });
+  var ba = document.getElementById("bacomp"); if (ba) ba.onclick = function(){ telaAcomp(""); };
   var dt = app.querySelector("details.atr"); if (dt) dt.addEventListener("toggle", function(){ if (!LQ.trim() && !LQN.trim()) window.ATR_AB = dt.open; });
   document.getElementById("at").onclick = function(){ this.textContent = "Atualizando..."; telaLista(); };
   document.getElementById("rt").onclick = telaRetirada;
@@ -239,6 +239,44 @@ function pintarLista(j){
   Array.prototype.forEach.call(app.querySelectorAll("[data-des]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); if (!confirm("Desfazer a confirmação deste pedido?")) return; el.disabled = true; chamar("desfazer_ja_separado", { pedido: el.getAttribute("data-des") }).then(function(){ guardar("sep_lista",""); telaLista(); }); }; });
 }
 var SIT = [["etiqueta_expirada","Etiqueta vencida, nunca postado","#c0392b"],["nao_postado","Etiqueta feita e não postado","#d98c00"],["sem_etiqueta","Pago e sem etiqueta","#d98c00"],["problema_entrega","Problema na entrega","#c0392b"],["esperando_cliente_agencia","Esperando o cliente na agência","#9b7edc"],["parado","Parado nos Correios","#c0392b"],["retirada_pendente","Retirada paga, não saiu do status","#d98c00"],["aguardando_retirada_loja","Disponível para retirada","#2e8b57"],["retirada_recente","Retirada (recente)","#2e8b57"],["pago_recente","Pago há menos de 1 dia","#555"],["etiqueta_recente","Etiqueta feita (recente)","#555"],["em_transito","A caminho do cliente","#2e7bd6"],["rastreio_externo","Código de outro contrato: conferir no site dos Correios","#9b7edc"],["entregue","Entregue","#2e8b57"],["concluido","Concluído no site","#2e8b57"]];
+
+/* ---------- página de acompanhamento (submenus por setor) ---------- */
+var VISAO = "", SUBA = "";
+function botaoAcomp(j){
+  var n = (j.acompanhamento || []).length + (AGU ? AGU.length : 0);
+  return '<button class="btn" id="bacomp" style="margin:22px 0 8px;background:#1f2937;font-size:18px;padding:16px">Acompanhar pedidos' + (n ? ' (' + n + ')' : '') + ' ›</button><div class="dica" style="margin:0 0 8px">Etiqueta vencida, feita e não postada, sem etiqueta, problema na entrega e mais.</div>';
+}
+function telaAcomp(sub){
+  VISAO = "acomp"; SUBA = sub || ""; sairPedido(); PEDIDO = "";
+  if (!AGU) carregarAgu();
+  pintarAcomp(); window.scrollTo(0, 0);
+}
+function sairAcomp(){ VISAO = ""; SUBA = ""; if (LJ) pintarLista(LJ); else telaLista(); window.scrollTo(0, 0); }
+function pintarAcomp(){
+  var l = (LJ && LJ.acompanhamento) || [];
+  var h = '<button class="btn c-atualizar" id="avolta" style="margin:0 0 12px">‹ ' + (SUBA ? 'Voltar aos setores' : 'Voltar para a lista') + '</button>';
+  if (!SUBA) {
+    h += '<h2 style="margin-top:8px">Acompanhar pedidos</h2>';
+    var item = function(chave, nome, cor, n){ return '<button class="btn" data-sub="' + chave + '" style="background:#fff;color:#111;text-align:left;border:2px solid ' + cor + ';padding:14px 16px;font-size:17px;display:flex;justify-content:space-between;align-items:center"><span>' + nome + '</span><b style="color:' + cor + ';font-size:20px">' + n + '</b></button>'; };
+    if (AGU && AGU.length) h += item("__agu", "Aguardando postagem (já separados)", "#166534", AGU.length);
+    SIT.forEach(function(g){ var n = l.filter(function(r){ return r.situacao === g[0]; }).length; if (n) h += item(g[0], g[1], g[2], n); });
+    if (!l.length && !(AGU && AGU.length)) h += '<div class="vazio">Carregando...</div>';
+  } else if (SUBA === "__agu") {
+    h += '<h2 style="margin-top:8px">Aguardando postagem (' + (AGU || []).length + ')</h2><div class="dica" style="margin:0 0 8px">Estes já foram separados. Não separe de novo. Falta só postar.</div>';
+    (AGU || []).forEach(function(x){
+      h += '<div data-p="' + esc(x.pedido) + '" style="background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:16px"><b>#' + esc(x.pedido) + '</b> ' + esc(x.cliente || "") + '<div style="font-size:14px;color:#166534;font-weight:700">' + (x.manual ? 'Confirmado' : 'Separado') + (x.por ? ' por ' + esc(x.por) : '') + (x.quando ? ' ' + esc(x.quando) : '') + (x.dias >= 1 ? ' · parado há ' + x.dias + ' dias' : '') + '</div></div>';
+    });
+  } else {
+    var g = SIT.filter(function(a){ return a[0] === SUBA; })[0] || [SUBA, SUBA, "#555"];
+    var x = l.filter(function(r){ return r.situacao === SUBA; });
+    h += '<h2 style="margin-top:8px;color:' + g[2] + '">' + esc(g[1]) + ' (' + x.length + ')</h2>';
+    x.forEach(function(r){ h += '<div data-p="' + esc(r.pedido) + '" style="background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:16px"><b>#' + esc(r.pedido) + '</b> ' + esc(r.cliente || "") + '<div style="font-size:14px;color:#666">' + (r.pago ? 'pago ' + esc(r.pago) : '') + (r.codigo ? ' · ' + esc(r.codigo) : '') + '</div></div>'; });
+  }
+  app.innerHTML = h;
+  document.getElementById("avolta").onclick = function(){ if (SUBA) telaAcomp(""); else sairAcomp(); };
+  Array.prototype.forEach.call(app.querySelectorAll("[data-sub]"), function(el){ el.onclick = function(){ telaAcomp(el.getAttribute("data-sub")); }; });
+  Array.prototype.forEach.call(app.querySelectorAll("[data-p]"), function(el){ el.onclick = function(){ VISAO = ""; telaPedido(el.getAttribute("data-p")); }; });
+}
 function blocoAcomp(l){
   if (!l || !l.length) return "";
   var ab = (window.ACO_AB || LQ.trim() || LQN.trim()) ? " open" : "";
