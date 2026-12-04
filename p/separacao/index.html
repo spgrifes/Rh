@@ -369,7 +369,7 @@ function blocoAtrasados(l){
     h += '<h3 class="atr-h sep">JÁ SEPARADOS, FALTA POSTAR (' + jaSep.length + ')</h3>';
     jaSep.forEach(function(p){
       var a = p.alerta || {};
-      h += '<div class="atr-item ok">' + cabeca(p, a) + etiq(p);
+      h += '<div class="atr-item ok">' + cabeca(p, a);
       h += '<button class="btn c-abrir" data-p="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0">' + 'Abrir o pedido' + '</button>';
       h += '<span class="s" style="font-size:13px;line-height:1.4;display:block;margin-top:4px"><b style="font-weight:700;font-size:13px;color:#333">' + (a.manual ? (a.separou ? esc(a.separou) + ' confirmou' : 'Confirmado pela equipe') + (a.separou_em ? ' em ' + esc(a.separou_em) : '') + ', sem fotos' : 'Já separado' + (a.separou ? ' por ' + esc(a.separou) : '') + (a.separou_em ? ' em ' + esc(a.separou_em) : '')) + '.</b></span>'  + '</div>';
     });
@@ -384,7 +384,7 @@ function blocoAtrasados(l){
       if (p.compra) h += '<span class="s">Compra em <b>' + esc(p.compra) + '</b></span>';
       h += '<button class="btn c-abrir" data-p="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0">Ver o pedido (o que separar)</button>';
       h += '<button class="btn c-jasep" data-ja="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0">Já está separado e etiquetado</button>';
-      h += etiq(p) + '</div>';
+      h += '</div>';
     });
   }
   return h + '</div><div style="height:4px"></div></details>';
@@ -455,7 +455,7 @@ function avisoRepetido(pedido, j, ja, abrir){
     tit = "O SITE JÁ MOSTRA OUTRA SITUAÇÃO";
     txt = 'No site este pedido está como <b>' + esc(ja.site || "") + '</b>. Ele provavelmente já foi separado. Não separe de novo.';
   }
-  app.innerHTML = '<button class="voltar" id="v">← Voltar</button><div class="repetido"><div class="rep-t">⛔ ' + tit + '</div><div class="rep-n">#' + esc(pedido) + ' · ' + esc(j.cliente || "") + '</div><div class="rep-x">' + txt + '</div></div><button class="btn" id="rv" style="background:#c0392b;color:#fff">Voltar para a lista</button><button class="btn" id="ra" style="background:#fff;color:#7a1710;border:2px solid #c0392b;font-size:15px">Abrir mesmo assim</button>';
+  app.innerHTML = '<button class="voltar" id="v">← Voltar</button><div class="repetido"><div class="rep-t">⛔ ' + tit + '</div><div class="rep-n">#' + esc(pedido) + ' · ' + esc(j.cliente || "") + '</div><div class="rep-x">' + txt + '</div></div>' + ((j.tem_etiqueta && !j.retirada && ja.tipo !== "postado") ? '<a class="btn c-etiqueta" style="display:block;text-align:center;text-decoration:none;margin:0 0 10px" target="_blank" rel="noopener" href="' + API.replace("separacao-site","separacao-etiqueta") + '?p=' + encodeURIComponent(pedido) + '&t=' + encodeURIComponent(TOKEN) + '">Imprimir etiqueta dos Correios</a>' : '') + '<button class="btn" id="rv" style="background:#c0392b;color:#fff">Voltar para a lista</button><button class="btn" id="ra" style="background:#fff;color:#7a1710;border:2px solid #c0392b;font-size:15px">Abrir mesmo assim</button>';
   document.getElementById("v").onclick = telaLista;
   document.getElementById("rv").onclick = telaLista;
   document.getElementById("ra").onclick = function(){ if (confirm("Tem certeza? Este pedido já foi separado. Só abra se precisar imprimir a etiqueta ou corrigir algo.")) abrir(); };
