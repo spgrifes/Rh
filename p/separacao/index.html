@@ -18,9 +18,11 @@ main{max-width:560px;margin:0 auto;padding:14px}
 main{max-width:1240px;padding:22px 28px}
 body{font-family:"Segoe UI",Arial,Helvetica,sans-serif;-webkit-font-smoothing:auto;text-rendering:optimizeLegibility;font-size:17px;line-height:1.45}
 b,strong,.btn,.tag,.prio-tag,summary,h2,h3{font-weight:600;letter-spacing:0}
-.btn{font-size:16px}
+.btn{font-size:17px;font-weight:600!important;text-shadow:none}
+.btn.c-faltou{background:#b45309}.btn.c-loja{background:#be185d}.btn.c-abrir{background:#6d28d9}.btn.c-terminei{background:#15803d}.btn.c-entregue{background:#4d7c0f}
+.tag,.prio-tag,.atr summary,.atr-item .d,.atr-h,.item .t,.link,.repetido .rep-t,.repetido .rep-n,.sep-oc,.voltar,.aviso-atr,.err,label{font-weight:600!important}
 [style*="font-weight:700"],[style*="font-weight: 700"]{font-weight:600!important}
-.prio-tag{font-size:13px;letter-spacing:.2px}
+.prio-tag{font-size:15px;letter-spacing:0}
 .pedido b{font-size:22px}
 #app{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 18px;align-items:start}
 #app>*{grid-column:1/-1}
@@ -48,10 +50,10 @@ input[type=text],input[type=password]{width:100%;font-size:18px;padding:14px;bor
 .pedido{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;background:#fff;border-radius:16px;box-shadow:0 1px 6px rgba(0,0,0,.08);padding:14px 16px;margin-bottom:10px}
 .pedido b{font-size:19px}
 .pedido span.c{display:block;font-size:14px;color:#555;margin-top:2px}
-.tag{font-size:12px;font-weight:800;padding:5px 10px;border-radius:20px;white-space:nowrap;background:#eee;color:#333}
-.tag.novo{background:#111;color:#fff}.tag.separando{background:#fff3cd;color:#8a6500}
-.tag.divergente,.tag.duvida{background:#fde8e6;color:#b3261e}.tag.conferindo{background:#e0ecff;color:#1d4ed8}
-.tag.faltou{background:#ffe9c7;color:#9a4b00}.tag.ok,.tag.liberado,.tag.enviado{background:#e3f6ea;color:#12783a}
+.tag{font-size:16px;font-weight:600;padding:7px 14px;border-radius:20px;white-space:nowrap;background:#eee;color:#222;letter-spacing:0;line-height:1.2}
+.tag.novo{background:#111;color:#fff}.tag.separando{background:#ffe9a8;color:#5c4200}
+.tag.divergente,.tag.duvida{background:#fcd5d1;color:#8a1209}.tag.conferindo{background:#cfe0ff;color:#0f3a9e}
+.tag.faltou{background:#ffd9a0;color:#6b3300}.tag.ok,.tag.liberado,.tag.enviado{background:#c9efd6;color:#0b5a2a}
 .atr{border:1px solid #f1b9b5;border-radius:16px;background:#fff1f0;margin:0 0 16px;overflow:hidden}
 .atr summary{list-style:none;cursor:pointer;padding:14px 16px;background:#e10600;color:#fff;font-weight:800;font-size:16px;display:flex;justify-content:space-between;align-items:center}
 .atr summary::-webkit-details-marker{display:none}
@@ -260,7 +262,7 @@ function pintarLista(j){
   Array.prototype.forEach.call(app.querySelectorAll("[data-ja]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); if (!confirm("Confirmar que este pedido já está separado e com a etiqueta colada?")) return; el.disabled = true; el.textContent = "Salvando..."; chamar("ja_separado", { pedido: el.getAttribute("data-ja") }).then(function(j){ if (j && j.ok) { guardar("sep_lista",""); telaLista(); } else { el.disabled = false; el.textContent = "Já está separado e etiquetado"; alert((j && j.erro) || "Não consegui salvar. Tente de novo."); } }); }; });
   Array.prototype.forEach.call(app.querySelectorAll("[data-des]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); if (!confirm("Desfazer a confirmação deste pedido?")) return; el.disabled = true; chamar("desfazer_ja_separado", { pedido: el.getAttribute("data-des") }).then(function(){ guardar("sep_lista",""); telaLista(); }); }; });
 }
-var SIT = [["etiqueta_expirada","Etiqueta vencida, nunca postado","#c0392b"],["nao_postado","Etiqueta feita e não postado","#d98c00"],["sem_etiqueta","Pago e sem etiqueta","#d98c00"],["problema_entrega","Problema na entrega","#c0392b"],["esperando_cliente_agencia","Esperando o cliente na agência","#9b7edc"],["parado","Parado nos Correios","#c0392b"],["retirada_pendente","Retirada ou excursão paga: falta marcar Pronto para despachar","#d98c00"],["aguardando_retirada_loja","Disponível para retirada","#2e8b57"],["retirada_recente","Retirada (recente)","#2e8b57"],["pago_recente","Pago há menos de 1 dia","#555"],["etiqueta_recente","Etiqueta feita (recente)","#555"],["em_transito","A caminho do cliente","#2e7bd6"],["rastreio_externo","Código de outro contrato: conferir no site dos Correios","#9b7edc"],["entregue","Entregue","#2e8b57"],["concluido","Concluído no site","#2e8b57"]];
+var SIT = [["etiqueta_expirada","Etiqueta vencida, nunca postado","#c0392b"],["nao_postado","Etiqueta feita e não postado","#b45309"],["sem_etiqueta","Pago e sem etiqueta","#b45309"],["problema_entrega","Problema na entrega","#c0392b"],["esperando_cliente_agencia","Esperando o cliente na agência","#9b7edc"],["parado","Parado nos Correios","#c0392b"],["retirada_pendente","Retirada ou excursão paga: falta marcar Pronto para despachar","#b45309"],["aguardando_retirada_loja","Disponível para retirada","#2e8b57"],["retirada_recente","Retirada (recente)","#2e8b57"],["pago_recente","Pago há menos de 1 dia","#555"],["etiqueta_recente","Etiqueta feita (recente)","#555"],["em_transito","A caminho do cliente","#2e7bd6"],["rastreio_externo","Código de outro contrato: conferir no site dos Correios","#9b7edc"],["entregue","Entregue","#2e8b57"],["concluido","Concluído no site","#2e8b57"]];
 
 /* ---------- página de acompanhamento (submenus por setor) ---------- */
 var VISAO = "", SUBA = "";
@@ -273,11 +275,35 @@ function telaAcomp(sub){
   if (!AGU) carregarAgu();
   pintarAcomp(); window.scrollTo(0, 0);
 }
-function sairAcomp(){ VISAO = ""; SUBA = ""; if (LJ) pintarLista(LJ); else telaLista(); window.scrollTo(0, 0); }
+function sairAcomp(){ VISAO = ""; SUBA = ""; AQ = ""; AN = ""; if (LJ) pintarLista(LJ); else telaLista(); window.scrollTo(0, 0); }
+var AQ = "", AN = "";
+function acomFiltra(l){
+  var q = semAcento(AQ).trim(), n = AN.trim(); if (!q && !n) return l;
+  return l.filter(function(r){ return (!n || String(r.pedido).indexOf(n) >= 0) && (!q || semAcento(r.cliente || "").indexOf(q) >= 0); });
+}
+function caixaAcomp(){
+  var bt = function(k){ return '<button type="button" data-alupa="' + k + '" style="flex:0 0 auto;padding:0 18px;border:0;border-radius:12px;background:#1d6fe0;color:#fff;font-size:17px;font-weight:600;cursor:pointer">Buscar</button>'; };
+  var ip = function(id, ph, v, num){ return '<input id="' + id + '" type="text"' + (num ? ' inputmode="numeric" pattern="[0-9]*"' : '') + ' enterkeyhint="search" autocomplete="off" placeholder="' + ph + '" value="' + esc(v) + '" style="flex:1;min-width:0;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #d9b44a;border-radius:12px">'; };
+  return '<div style="display:flex;gap:16px;margin:0 0 12px;flex-wrap:wrap"><div style="display:flex;gap:6px;flex:1 1 220px">' + ip("aqn", "Nº do pedido", AN, 1) + bt("n") + '</div><div style="display:flex;gap:6px;flex:1 1 220px">' + ip("aq", "Nome do cliente", AQ) + bt("q") + '</div></div>';
+}
+function ligaAcomp(){
+  var an = document.getElementById("aqn"), aq = document.getElementById("aq"); if (!an || !aq) return;
+  var go = function(k){ if (k === "n") { AN = an.value.replace(/\D/g, ""); AQ = ""; } else { AQ = aq.value; AN = ""; } pintarAcomp(); };
+  an.oninput = function(){ var v = an.value.replace(/\D/g, ""); if (an.value !== v) an.value = v; if (!v && AN) go("n"); };
+  aq.oninput = function(){ if (!aq.value.trim() && AQ) go("q"); };
+  an.onkeydown = function(e){ if (e.key === "Enter") go("n"); };
+  aq.onkeydown = function(e){ if (e.key === "Enter") go("q"); };
+  Array.prototype.forEach.call(app.querySelectorAll("[data-alupa]"), function(b){ b.onclick = function(){ go(b.getAttribute("data-alupa")); }; });
+}
 function pintarAcomp(){
-  var l = (LJ && LJ.acompanhamento) || [];
+  var l = acomFiltra((LJ && LJ.acompanhamento) || []);
+  var busca = !!(AQ.trim() || AN.trim());
   var h = '<button class="btn c-atualizar" id="avolta" style="margin:0 0 12px">‹ ' + (SUBA ? 'Voltar aos setores' : 'Voltar para a lista') + '</button>';
-  if (!SUBA) {
+  if (!SUBA && busca) {
+    h += '<h2 style="margin-top:8px">Resultado (' + l.length + ')</h2>';
+    if (!l.length) h += '<div class="vazio">Nenhum pedido encontrado.</div>';
+    l.forEach(function(r){ var g = SIT.filter(function(a){ return a[0] === r.situacao; })[0] || ["", r.situacao || "", "#555"]; h += '<div data-p="' + esc(r.pedido) + '" style="background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:16px"><b>#' + esc(r.pedido) + '</b> ' + esc(r.cliente || "") + '<div style="font-size:14px;color:' + g[2] + ';font-weight:600">' + esc(g[1]) + '</div><div style="font-size:14px;color:#666">' + (r.pago ? 'pago ' + esc(r.pago) : '') + (r.codigo ? ' · ' + esc(r.codigo) : '') + '</div></div>'; });
+  } else if (!SUBA) {
     h += '<h2 style="margin-top:8px">Acompanhar pedidos</h2>';
     var item = function(chave, nome, cor, n){ return '<button class="btn" data-sub="' + chave + '" style="background:#fff;color:#111;text-align:left;border:2px solid ' + cor + ';padding:14px 16px;font-size:17px;display:flex;justify-content:space-between;align-items:center"><span>' + nome + '</span><b style="color:' + cor + ';font-size:20px">' + n + '</b></button>'; };
     if (AGU && AGU.length) h += item("__agu", "Aguardando postagem (já separados)", "#166534", AGU.length);
@@ -294,7 +320,9 @@ function pintarAcomp(){
     h += '<h2 style="margin-top:8px;color:' + g[2] + '">' + esc(g[1]) + ' (' + x.length + ')</h2>';
     x.forEach(function(r){ h += '<div data-p="' + esc(r.pedido) + '" style="background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:16px"><b>#' + esc(r.pedido) + '</b> ' + esc(r.cliente || "") + '<div style="font-size:14px;color:#666">' + (r.pago ? 'pago ' + esc(r.pago) : '') + (r.codigo ? ' · ' + esc(r.codigo) : '') + '</div></div>'; });
   }
+  h = h.replace('</button>', '</button>' + caixaAcomp(), 1);
   app.innerHTML = h;
+  ligaAcomp();
   document.getElementById("avolta").onclick = function(){ if (SUBA) telaAcomp(""); else sairAcomp(); };
   Array.prototype.forEach.call(app.querySelectorAll("[data-sub]"), function(el){ el.onclick = function(){ telaAcomp(el.getAttribute("data-sub")); }; });
   Array.prototype.forEach.call(app.querySelectorAll("[data-p]"), function(el){ el.onclick = function(){ VISAO = ""; telaPedido(el.getAttribute("data-p")); }; });
