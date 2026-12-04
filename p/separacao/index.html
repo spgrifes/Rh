@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#e10600"><link rel="icon" href="icone.png"><link rel="apple-touch-icon" href="icone.png"><link rel="preconnect" href="https://cuiqmczhtcrrxafmzmhh.supabase.co" crossorigin>
+<meta name="theme-color" content="#e10600"><link rel="icon" type="image/svg+xml" href="icone.svg?v=2"><link rel="icon" type="image/png" href="icone.png?v=2"><link rel="apple-touch-icon" href="icone.png?v=2"><link rel="preconnect" href="https://cuiqmczhtcrrxafmzmhh.supabase.co" crossorigin>
 <title>Separação de pedidos — SP Grifes</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -98,7 +98,7 @@ header .lg{height:42px;width:auto;display:block}header .tt{display:flex;align-it
 </head>
 <body>
 <header>
-  <div class="tt"><img class="lg" src="logo.png" alt="SP Grifes" width="68" height="42"><div><h1>Separação de pedidos</h1><small id="quem">Onde a moda acontece</small></div></div>
+  <div class="tt" id="home" style="cursor:pointer" title="Voltar para a página principal"><img class="lg" src="logo.png" alt="SP Grifes" width="68" height="42"><div><h1>Separação de pedidos</h1><small id="quem">Onde a moda acontece</small></div></div>
   <button id="sair" style="display:none">Sair</button>
 </header>
 <main id="app"></main>
@@ -130,6 +130,7 @@ function chamar(acao, corpo, form){
 function sairLogin(){ limpar(); try{ localStorage.removeItem("ret_lista"); }catch(e){} if (RET_AUTO) { clearInterval(RET_AUTO); RET_AUTO = null; } TOKEN = ""; NOME = ""; telaLogin(); }
 document.getElementById("sair").onclick = function(){ if (confirm("Sair?")) sairLogin(); };
 
+document.addEventListener("click", function(ev){ var h = ev.target.closest && ev.target.closest("#home"); if (h && TOKEN) { if (PEDIDO || VISAO || document.getElementById("avolta") || !document.getElementById("bacomp")) { VISAO = ""; telaLista(); } else { window.scrollTo(0, 0); telaLista(); } } });
 function cabecalho(){
   document.getElementById("quem").textContent = NOME ? ("Olá, " + NOME) : "Onde a moda acontece";
   document.getElementById("sair").style.display = NOME ? "" : "none";
