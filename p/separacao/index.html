@@ -228,6 +228,7 @@ function pintarLista(j){
   var top = Array.isArray(j.prioritarios) ? filtraLista(j.prioritarios).slice().sort(function(a, b){ return pesoP(a) - pesoP(b); }) : fal.concat(pen, con).filter(ehP).sort(function(a, b){ return pesoP(a) - pesoP(b); });
   fal = fal.filter(function(x){ return !ehP(x); }); pen = pen.filter(function(x){ return !ehP(x); }); con = con.filter(function(x){ return !ehP(x); });
   var h = '<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn c-atualizar" id="at" style="margin:0">Atualizar</button></div><button class="btn c-loja" id="rt" style="margin:0 0 12px">Envia pra loja</button>';
+  h += botaoAcomp(j);
   h += '<div style="display:flex;gap:8px;margin-bottom:12px"><input id="lqn" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Nº do pedido" value="' + esc(LQN) + '" style="width:42%;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #d9b44a;border-radius:12px"><input id="lq" type="text" inputmode="text" autocapitalize="none" autocomplete="off" placeholder="Nome do cliente" value="' + esc(LQ) + '" style="width:58%;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #d9b44a;border-radius:12px"></div>';
   if (top.length) { h += '<h2>No topo até despachar (' + top.length + ')</h2>'; top.forEach(function(p){ h += linha(p); }); }
   if (atr.length) h += blocoAtrasados(atr);
@@ -236,7 +237,6 @@ function pintarLista(j){
   if (!pen.length) h += '<div class="vazio">' + ((LQ.trim() || LQN.trim()) ? 'Nenhum pedido encontrado nesta lista.' : 'Nenhum pedido esperando. Bom trabalho!') + '</div>';
   pen.forEach(function(p){ h += linha(p); });
   if (con.length) { h += '<h2>Separados recentes</h2>'; con.forEach(function(p){ h += linha(p); }); }
-  h += botaoAcomp(j);
   app.innerHTML = h;
   var ba = document.getElementById("bacomp"); if (ba) ba.onclick = function(){ telaAcomp(""); };
   var dt = app.querySelector("details.atr"); if (dt) dt.addEventListener("toggle", function(){ if (!LQ.trim() && !LQN.trim()) window.ATR_AB = dt.open; });
@@ -259,7 +259,7 @@ var SIT = [["etiqueta_expirada","Etiqueta vencida, nunca postado","#c0392b"],["n
 var VISAO = "", SUBA = "";
 function botaoAcomp(j){
   var n = (j.acompanhamento || []).length + (AGU ? AGU.length : 0);
-  return '<button class="btn" id="bacomp" style="margin:22px 0 8px;background:#1f2937;font-size:18px;padding:16px">Acompanhar pedidos' + (n ? ' (' + n + ')' : '') + ' ›</button><div class="dica" style="margin:0 0 8px">Etiqueta vencida, feita e não postada, sem etiqueta, problema na entrega e mais.</div>';
+  return '<button class="btn" id="bacomp" style="margin:0 0 12px;background:#1f2937;font-size:18px;padding:16px">Acompanhar pedidos' + (n ? ' (' + n + ')' : '') + ' ›</button>';
 }
 function telaAcomp(sub){
   VISAO = "acomp"; SUBA = sub || ""; sairPedido(); PEDIDO = "";
