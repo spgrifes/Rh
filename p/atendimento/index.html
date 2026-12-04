@@ -58,7 +58,7 @@ header button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:
 <div id="lista"></div></div>
 <div id="chat">
 <div class="ch-h"><button id="voltar">&larr;</button><div class="t"><b id="chn"></b><small id="chs"></small></div><button id="assumir" class="pri">Assumir</button><button id="devolver">Devolver p/ Eva</button></div>
-<div id="aviso"></div><div id="msgs"></div>
+<div id="aviso"></div><div id="reab" style="display:none;padding:8px 12px;background:#fff7e0;border-bottom:1px solid #eee"><b>Passou de 24 horas.</b> Para falar de novo com o cliente, mande a mensagem de reabertura. Quando ele responder, você já pode escrever livremente.<br><button id="reabrir" class="pri" style="margin-top:6px;width:100%">Reabrir conversa (passou de 24 h)</button></div><div id="msgs"></div>
 <div class="env"><textarea id="txt" rows="1" placeholder="Escreva a resposta"></textarea><button id="env">Enviar</button></div>
 </div></div>
 <script>
@@ -92,7 +92,7 @@ function abrir(t){TEL=t;mostrar("chat");recarregar(false)}
 var ULT_MSG=0;
 function recarregar(quieto){chamar("mensagens",{tel:TEL}).then(function(j){if(!j.ok)return;var c=j.conversa||{};$("chn").textContent=nomeDe(c);$("chs").textContent="+"+TEL+(c.pedido?" · pedido "+c.pedido:"")+(c.estado==="humano"?" · "+(c.assumido_por||"atendendo"):c.estado==="pendente"?" · esperando pessoa":" · Eva atendendo");
 $("assumir").style.display=c.estado==="humano"?"none":"";$("devolver").style.display=c.estado==="eva"?"none":"";
-$("aviso").style.display=(!j.janela_24h||c.motivo)?"block":"none";$("aviso").textContent=!j.janela_24h?"Passaram 24 h desde a última mensagem do cliente: o WhatsApp não deixa responder agora.":("Motivo: "+c.motivo);
+$("reab").style.display=j.janela_24h?"none":"block";$("aviso").style.display=(!j.janela_24h||c.motivo)?"block":"none";$("aviso").textContent=!j.janela_24h?"Passaram 24 h desde a última mensagem do cliente: use o botão Reabrir conversa.":("Motivo: "+c.motivo);
 var n=j.mensagens.length,ult=n?j.mensagens[n-1].id:0;if(quieto&&ult===ULT_MSG)return;ULT_MSG=ult;
 var box=$("msgs"),fim=box.scrollHeight-box.scrollTop-box.clientHeight<80;
 box.innerHTML=j.mensagens.map(function(m){return '<div class="m '+m.papel+'">'+(m.midia_url?'<a href="'+esc(m.midia_url)+'" target="_blank"><img src="'+esc(m.midia_url)+'"></a>':'')+esc(m.texto)+'<small>'+(m.papel==="eva"?"Eva":m.papel==="atendente"?esc(m.autor||"Equipe"):"Cliente")+" · "+fmt(m.criado_em)+'</small></div>'}).join("");
@@ -100,8 +100,10 @@ if(!quieto||fim)box.scrollTop=box.scrollHeight})}
 $("voltar").onclick=function(){TEL="";ULT_MSG=0;mostrar("home");atualizar()};
 $("assumir").onclick=function(){chamar("assumir",{tel:TEL}).then(function(){recarregar(false)})};
 $("devolver").onclick=function(){if(!confirm("Devolver a conversa para a Eva?"))return;chamar("devolver",{tel:TEL}).then(function(){TEL="";mostrar("home");atualizar()})};
+function reabrirConv(){if(!confirm("Mandar a mensagem de reabertura para este cliente?"))return;$("reabrir").disabled=true;chamar("reabrir",{tel:TEL}).then(function(j){$("reabrir").disabled=false;if(!j.ok){alert(j.erro||"Erro ao reabrir");return}alert("Mensagem enviada. Quando o cliente responder, você já pode escrever.");recarregar(false)})}
 function enviar(){var t=$("txt").value.trim();if(!t)return;$("env").disabled=true;chamar("enviar",{tel:TEL,texto:t}).then(function(j){$("env").disabled=false;if(!j.ok){alert(j.erro||"Erro ao enviar");return}$("txt").value="";recarregar(false)})}
 $("env").onclick=enviar;
+$("reabrir").onclick=reabrirConv;
 function iniciar(){$("som").textContent="Som: "+(SOM?"ligado":"desligado");mostrar("home");atualizar()}
 setInterval(atualizar,4000);
 document.addEventListener("click",function f(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}},{once:true});
