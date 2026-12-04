@@ -26,7 +26,9 @@ b,strong,.btn,.tag,.prio-tag,summary,h2,h3{font-weight:600;letter-spacing:0}
 #app>*{grid-column:1/-1}
 #app>.cx,#app>button.pedido,#app>div[data-p],#app>button[data-sub],#app>.pedido,#app>div>button.pedido{grid-column:auto}
 #app>div[data-p]{margin:0 0 10px}
-#app details .atr-item{max-width:none}
+details.atr .atrg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px;align-items:start}
+details.atr .atrg>*{grid-column:1/-1}
+details.atr .atrg>.atr-item{grid-column:auto}
 h2{font-size:17px}
 }
 .repetido{background:#fde8e6;border:4px solid #c0392b;border-radius:16px;padding:22px 18px;margin:12px 0;text-align:center}
@@ -230,7 +232,8 @@ function pintarLista(j){
   fal = fal.filter(function(x){ return !ehP(x); }); pen = pen.filter(function(x){ return !ehP(x); }); con = con.filter(function(x){ return !ehP(x); });
   var h = '<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn c-atualizar" id="at" style="margin:0">Atualizar</button></div><button class="btn c-loja" id="rt" style="margin:0 0 12px">Envia pra loja</button>';
   h += botaoAcomp(j);
-  h += '<div style="display:flex;gap:8px;margin-bottom:12px"><input id="lqn" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Nº do pedido" value="' + esc(LQN) + '" style="width:42%;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #d9b44a;border-radius:12px"><input id="lq" type="text" inputmode="text" autocapitalize="none" autocomplete="off" placeholder="Nome do cliente" value="' + esc(LQ) + '" style="width:58%;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #d9b44a;border-radius:12px"></div>';
+  var lupa = function(k){ return '<button type="button" data-lupa="' + k + '" aria-label="Pesquisar" style="flex:0 0 auto;width:52px;border:0;border-radius:12px;background:#111;color:#fff;font-size:22px;cursor:pointer">&#128269;</button>'; };
+  h += '<div class="busca" style="display:flex;gap:16px;margin-bottom:12px;flex-wrap:wrap"><div style="display:flex;gap:6px;flex:1 1 220px"><input id="lqn" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="search" autocomplete="off" placeholder="Nº do pedido" value="' + esc(LQN) + '" style="flex:1;min-width:0;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #d9b44a;border-radius:12px">' + lupa("n") + '</div><div style="display:flex;gap:6px;flex:1 1 220px"><input id="lq" type="text" inputmode="text" enterkeyhint="search" autocapitalize="none" autocomplete="off" placeholder="Nome do cliente" value="' + esc(LQ) + '" style="flex:1;min-width:0;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #d9b44a;border-radius:12px">' + lupa("q") + '</div></div>';
   if (top.length) { h += '<h2>No topo até despachar (' + top.length + ')</h2>'; top.forEach(function(p){ h += linha(p); }); }
   if (atr.length) h += blocoAtrasados(atr);
   if (fal.length) { h += '<h2>Faltou peça (' + fal.length + ')</h2>'; fal.forEach(function(p){ h += linha(p); }); }
@@ -243,10 +246,13 @@ function pintarLista(j){
   var dt = app.querySelector("details.atr"); if (dt) dt.addEventListener("toggle", function(){ if (!LQ.trim() && !LQN.trim()) window.ATR_AB = dt.open; });
   document.getElementById("at").onclick = function(){ this.textContent = "Atualizando..."; telaLista(); };
   document.getElementById("rt").onclick = telaRetirada;
-  var lq = document.getElementById("lq");
-  lq.oninput = function(){ LQ = lq.value; pintarLista(LJ); };
-  var lqn = document.getElementById("lqn");
-  lqn.oninput = function(){ var v = lqn.value.replace(/\D/g, ""); LQN = v; if (lqn.value !== v) lqn.value = v; pintarLista(LJ); };
+  var lq = document.getElementById("lq"), lqn = document.getElementById("lqn");
+  var acha = function(k){ if (k === "n") { LQN = lqn.value.replace(/\D/g, ""); LQ = ""; } else { LQ = lq.value; LQN = ""; } if (document.activeElement) document.activeElement.blur(); pintarLista(LJ); };
+  lqn.oninput = function(){ var v = lqn.value.replace(/\D/g, ""); if (lqn.value !== v) lqn.value = v; if (!v && LQN) acha("n"); };
+  lq.oninput = function(){ if (!lq.value.trim() && LQ) acha("q"); };
+  lqn.onkeydown = function(e){ if (e.key === "Enter") acha("n"); };
+  lq.onkeydown = function(e){ if (e.key === "Enter") acha("q"); };
+  Array.prototype.forEach.call(app.querySelectorAll("[data-lupa]"), function(b){ b.onclick = function(){ acha(b.getAttribute("data-lupa")); }; });
   if (foco) { var fe = document.getElementById(foco); fe.focus(); try { fe.setSelectionRange(pos, pos); } catch(e){} }
   Array.prototype.forEach.call(app.querySelectorAll("[data-p]"), function(el){ el.onclick = function(){ telaPedido(el.getAttribute("data-p")); }; });
   Array.prototype.forEach.call(app.querySelectorAll("[data-mot]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); var ped = el.getAttribute("data-mot"); if (!confirm("Confirmar que o motoboy retirou o pedido #" + ped + "?")) return; el.disabled = true; el.textContent = "Salvando..."; chamar("motoboy_retirou", { pedido: ped }).then(function(){ telaLista(); }); }; });
@@ -308,7 +314,7 @@ function blocoAcomp(l){
 function blocoAtrasados(l){
   var jaSep = l.filter(function(p){ return p.alerta && p.alerta.separado; });
   var falta = l.filter(function(p){ return !(p.alerta && p.alerta.separado); });
-  var h = '<details class="atr"' + ((window.ATR_AB || LQ.trim() || LQN.trim()) ? ' open' : '') + '><summary><span>🚨 ATRASADOS DE DIAS ATRÁS (' + l.length + ')</span><span class="seta">▼</span></summary>';
+  var h = '<details class="atr"' + ((window.ATR_AB || LQ.trim() || LQN.trim()) ? ' open' : '') + '><summary><span>🚨 ATRASADOS DE DIAS ATRÁS (' + l.length + ')</span><span class="seta">▼</span></summary><div class="atrg">';
   function etiq(p){
     if (p.retirada) return "";
     var eu = API.replace("separacao-site","separacao-etiqueta") + '?p=' + encodeURIComponent(p.pedido) + '&t=' + encodeURIComponent(TOKEN);
@@ -342,7 +348,7 @@ function blocoAtrasados(l){
       h += etiq(p) + '</div>';
     });
   }
-  return h + '<div style="height:4px"></div></details>';
+  return h + '</div><div style="height:4px"></div></details>';
 }
 function prob(p){
   if (!p.problema) return "";
