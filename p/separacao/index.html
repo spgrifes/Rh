@@ -204,13 +204,13 @@ function mostrarOcup(){
   var el = document.getElementById("ocup"); if (!el) return;
   el.innerHTML = OCUP ? '<div class="aviso info"><span class="bolinha"></span><b>' + esc(OCUP.nome) + '</b> está separando este pedido desde ' + esc(OCUP.desde || "") + '.</div>' : "";
 }
-var LQ = "", LQN = "", LJ = null;
+var LQ = "", LQN = "", LJ = null, ULTH = "";
 var AGU = null, AGU_T = 0;
 function carregarAgu(){
   if (!TOKEN) return;
   fetch(API.replace("separacao-site","separacao-aviso") + "?a=aguardando&t=" + encodeURIComponent(TOKEN)).then(function(r){ return r.json(); }).then(function(r){
-    if (!r || !r.ok) return; AGU = r.lista || []; AGU_T = Date.now();
-    if (!PEDIDO && LJ) pintarLista(LJ);
+    if (!r || !r.ok) return; var ant = AGU ? AGU.length : -1; AGU = r.lista || []; AGU_T = Date.now();
+    if (!PEDIDO && LJ && (ant !== AGU.length || VISAO)) pintarLista(LJ);
   }).catch(function(){});
 }
 function blocoAgu(){
@@ -252,6 +252,8 @@ function pintarLista(j){
   if (!pen.length) h += '<div class="vazio">' + ((LQ.trim() || LQN.trim()) ? 'Nenhum pedido encontrado nesta lista.' : 'Nenhum pedido esperando. Bom trabalho!') + '</div>';
   pen.forEach(function(p){ h += linha(p); });
   if (con.length) { h += faixa('✔ Separados recentes (' + con.length + ')', '#15803d'); con.forEach(function(p){ h += linha(p); }); }
+  if (h === ULTH && app.firstElementChild && app.firstElementChild.classList.contains("barra") && !foco) return;
+  ULTH = h;
   app.innerHTML = h;
   var ba = document.getElementById("bacomp"); if (ba) ba.onclick = function(){ telaAcomp(""); };
   var dt = app.querySelector("details.atr"); if (dt) dt.addEventListener("toggle", function(){ if (!LQ.trim() && !LQN.trim()) window.ATR_AB = dt.open; });
