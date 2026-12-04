@@ -70,6 +70,7 @@ h2{font-size:15px;margin:18px 2px 8px;color:#444;text-transform:uppercase;letter
 .sep-oc{display:block;font-size:13px;font-weight:700;color:#16a34a;margin-top:3px}
 .voltar{background:none;border:0;font-size:16px;font-weight:700;color:#111;padding:6px 0 12px}
 .pedido.prio{border:1px solid #e10600;background:#fff1f0}
+.cx{border-radius:16px;box-shadow:0 1px 6px rgba(0,0,0,.08);margin-bottom:10px;background:#fff}.cx .pedido{background:transparent;box-shadow:none;margin-bottom:0;border:0}.cx.prio{border:1px solid #e10600;background:#fff1f0}.cx.prio.exc{border-color:#6d28d9;background:#f3eeff}.cx.prio.mot{border-color:#ea580c;background:#fff4ea}
 .pedido.prio.exc{border-color:#6d28d9;background:#f3eeff}
 .prio-tag{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.5px;color:#fff;background:#e10600;border-radius:6px;padding:3px 8px;margin-bottom:5px}
 .prio-tag.exc{background:#6d28d9}.pedido.prio.mot{border-color:#ea580c;background:#fff4ea}.prio-tag.mot{background:#ea580c}
@@ -233,6 +234,7 @@ function pintarLista(j){
   if (foco) { var fe = document.getElementById(foco); fe.focus(); try { fe.setSelectionRange(pos, pos); } catch(e){} }
   Array.prototype.forEach.call(app.querySelectorAll("[data-p]"), function(el){ el.onclick = function(){ telaPedido(el.getAttribute("data-p")); }; });
   Array.prototype.forEach.call(app.querySelectorAll("[data-mot]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); var ped = el.getAttribute("data-mot"); if (!confirm("Confirmar que o motoboy retirou o pedido #" + ped + "?")) return; el.disabled = true; el.textContent = "Salvando..."; chamar("motoboy_retirou", { pedido: ped }).then(function(){ telaLista(); }); }; });
+  Array.prototype.forEach.call(app.querySelectorAll("[data-exp]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); var ped = el.getAttribute("data-exp"); if (!confirm("Marcar o pedido #" + ped + " como PRONTO PARA DESPACHAR?")) return; el.disabled = true; el.textContent = "Salvando..."; chamarR("pronto", { pedido: ped }).then(function(r){ if (r && r.ok) { guardar("sep_lista",""); telaLista(); } else { el.disabled = false; el.textContent = "Pronto para despachar"; alert((r && r.erro) || "Não deu certo. Tente de novo."); } }); }; });
   Array.prototype.forEach.call(app.querySelectorAll("[data-ja]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); if (!confirm("Confirmar que este pedido já está separado e com a etiqueta colada?")) return; el.disabled = true; el.textContent = "Salvando..."; chamar("ja_separado", { pedido: el.getAttribute("data-ja") }).then(function(j){ if (j && j.ok) { guardar("sep_lista",""); telaLista(); } else { el.disabled = false; el.textContent = "Já está separado e etiquetado"; alert((j && j.erro) || "Não consegui salvar. Tente de novo."); } }); }; });
   Array.prototype.forEach.call(app.querySelectorAll("[data-des]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); if (!confirm("Desfazer a confirmação deste pedido?")) return; el.disabled = true; chamar("desfazer_ja_separado", { pedido: el.getAttribute("data-des") }).then(function(){ guardar("sep_lista",""); telaLista(); }); }; });
 }
@@ -305,7 +307,11 @@ function linha(p){
   var tg = pr ? '<span class="prio-tag' + ex + '">' + (pr === "retirada" ? "RETIRADA EM MÃOS · SEPARAR PRIMEIRO" : pr === "motoboy" ? "MOTOBOY · SEPARAR PRIMEIRO" : "EXCURSÃO · SEPARAR PRIMEIRO") + '</span><br>' : '';
   var sepd = (p.despacho && p.separado) ? '<span class="c" style="display:block;font-weight:700;color:#166534">Já separado. Falta despachar.</span>' : '';
   var btn = '<button class="pedido' + (pr ? " prio" + ex : "") + '" data-p="' + esc(p.pedido) + '"><div>' + tg + '<b>#' + esc(p.pedido) + '</b><span class="c">' + esc(p.cliente || "") + (p.fotos ? ' · ' + p.fotos + ' foto(s)' : '') + '</span>' + (p.compra ? '<span class="c" style="display:block">Compra em ' + esc(p.compra) + '</span>' : '') + embalou(p) + sepd + prob(p) + oc + '</div><span class="tag ' + esc(p.status) + '">' + esc(ROTULO[p.status] || p.status) + '</span></button>'
-  if (p.despacho === "motoboy" && p.separado) return '<div>' + btn + '<button class="btn c-despachar" data-mot="' + esc(p.pedido) + '" style="display:block;width:100%;margin:-4px 0 14px">Motoboy retirou</button></div>';
+  if (p.despacho && p.separado) {
+    var tx = p.despacho === "motoboy" ? "Motoboy retirou" : "Pronto para despachar";
+    var at = p.despacho === "motoboy" ? 'data-mot="' : 'data-exp="';
+    return '<div class="cx' + (pr ? " prio" + ex : "") + '">' + btn.replace('class="pedido' + (pr ? " prio" + ex : "") + '"', 'class="pedido"') + '<button class="btn c-despachar" ' + at + esc(p.pedido) + '" style="display:block;width:calc(100% - 32px);margin:0 16px 14px">' + tx + '</button></div>';
+  }
   return btn;
 }
 
