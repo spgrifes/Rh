@@ -57,6 +57,8 @@ input[type=text],input[type=password]{width:100%;font-size:18px;padding:14px;bor
 .pedido{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;background:#fff;border-radius:16px;box-shadow:0 1px 6px rgba(0,0,0,.08);padding:14px 16px;margin-bottom:10px}
 .pedido b{font-size:19px}
 .pedido span.c{display:block;font-size:14px;color:#555;margin-top:2px}
+.card .tag{display:inline-block;margin:4px 6px 4px 0;vertical-align:middle}
+.card .btn{display:block;width:100%;margin:10px 0 0}
 .tag{font-size:16px;font-weight:600;padding:7px 14px;border-radius:20px;white-space:nowrap;background:#eee;color:#222;letter-spacing:0;line-height:1.2}
 .tag.novo{background:#111;color:#fff}.tag.separando{background:#ffe9a8;color:#5c4200}
 .tag.divergente,.tag.duvida{background:#fcd5d1;color:#8a1209}.tag.conferindo{background:#cfe0ff;color:#0f3a9e}
@@ -179,7 +181,7 @@ function telaLista(){
     carregarAgu();
   });
 }
-var ULT = "", AUTO = null, PRES = null, OCUP = null;
+var RET_ULT = "", ULT = "", AUTO = null, PRES = null, OCUP = null;
 function iniciarAuto(){
   if (AUTO) clearInterval(AUTO);
   AUTO = setInterval(function(){
@@ -231,6 +233,7 @@ function filtraLista(l){
   var q = semAcento(LQ).trim(), n = LQN.trim(); if ((!q && !n) || !Array.isArray(l)) return l || [];
   return l.filter(function(p){ return (!n || String(p.pedido).indexOf(n) >= 0) && (!q || semAcento(p.cliente || "").indexOf(q) >= 0); });
 }
+function pintarApp(h){ var y = window.pageYOffset || 0; app.innerHTML = h; if (y) window.scrollTo(0, y); }
 function pintarLista(j){
   LJ = j;
   if (VISAO) { if (VISAO === "acomp") pintarAcomp(); return; }
@@ -254,7 +257,7 @@ function pintarLista(j){
   if (con.length) { h += faixa('✔ Separados recentes (' + con.length + ')', '#15803d'); con.forEach(function(p){ h += linha(p); }); }
   if (h === ULTH && app.firstElementChild && app.firstElementChild.classList.contains("barra") && !foco) return;
   ULTH = h;
-  app.innerHTML = h;
+  pintarApp(h);
   var ba = document.getElementById("bacomp"); if (ba) ba.onclick = function(){ telaAcomp(""); };
   var dt = app.querySelector("details.atr"); if (dt) dt.addEventListener("toggle", function(){ if (!LQ.trim() && !LQN.trim()) window.ATR_AB = dt.open; });
   document.getElementById("at").onclick = function(){ this.textContent = "Atualizando..."; telaLista(); };
@@ -595,7 +598,7 @@ function telaRetirada(){
 function carregarRet(silencio){
   chamarR("lista").then(function(j){
     if (!j.ok) { if (!silencio) app.innerHTML = '<div class="card err">' + esc(j.erro || "Erro") + '</div><button class="btn" id="t">Tentar de novo</button>'; var t = document.getElementById("t"); if (t) t.onclick = telaRetirada; return; }
-    guardar("ret_lista", JSON.stringify(j)); pintarRet(j);
+    var tj = JSON.stringify(j); guardar("ret_lista", tj); if (silencio && tj === RET_ULT) return; RET_ULT = tj; pintarRet(j);
   });
 }
 function linhaRet(p, tipo){
@@ -662,7 +665,7 @@ function pintarRet(j){
     h += '<details id="hist" style="margin-top:18px"' + (abre ? ' open' : '') + '><summary style="font-size:20px;font-weight:700;cursor:pointer;padding:10px 0">Histórico: já despachados (' + tot + ')</summary><div id="histc">' + histHtml() + '</div></details>';
   }
   if (entr.length && PERFIL === "retirada") { h += '<h2>Entregues hoje (' + entr.length + ')</h2>'; entr.forEach(function(p){ h += linhaRet(p, "entregue"); }); }
-  app.innerHTML = h;
+  pintarApp(h);
   document.getElementById("at").onclick = function(){ this.textContent = "Atualizando..."; carregarRet(false); };
   var vt = document.getElementById("vt"); if (vt) vt.onclick = telaLista;
   var bq = document.getElementById("bq");
