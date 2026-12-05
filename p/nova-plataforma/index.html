@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Nova Plataforma — o que eu quero</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f6f6f6;color:#111}
+.wrap{max-width:720px;margin:0 auto;padding:0 14px 90px}
+.hide{display:none!important}
+button{font:inherit;cursor:pointer}
+#login{padding-top:18vh}
+#login h1{font-size:26px;margin:0 0 6px}
+.sub{color:#666;font-size:15px;margin:0 0 18px}
+input[type=password],input[type=text]{width:100%;padding:14px;font-size:17px;border:1px solid #ccc;border-radius:12px;background:#fff}
+.btn{width:100%;padding:15px;border:0;border-radius:12px;background:#c8102e;color:#fff;font-size:17px;font-weight:700}
+.err{color:#c8102e;font-size:14px;min-height:20px;margin:8px 0}
+header{position:sticky;top:0;z-index:5;background:#c8102e;color:#fff;margin:0 -14px;padding:12px 14px 10px}
+header h1{font-size:19px;margin:0}
+.prog{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px;font-weight:600}
+.trilho{flex:1;height:8px;border-radius:8px;background:rgba(255,255,255,.3);overflow:hidden}
+.trilho i{display:block;height:100%;width:0;background:#fff;transition:width .3s}
+.faixa{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+.faixa::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:9px 13px;border-radius:20px;background:#fff;border:1px solid #ddd;font-size:14px;color:#111;white-space:nowrap}
+.chip.on{background:#111;border-color:#111;color:#fff}
+.dica{font-size:14px;color:#555;margin:8px 2px 4px}
+h2{font-size:17px;margin:22px 2px 8px}
+.item{background:#fff;border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.topo{display:flex;gap:10px;align-items:flex-start}
+.num{flex:none;min-width:34px;height:34px;border-radius:10px;background:#111;color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center}
+.txt{font-size:17px;line-height:1.35;font-weight:600}
+.tags{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:12px;border-radius:6px;padding:3px 7px;background:#f0f0f0;color:#444}
+.tag.novo{background:#111;color:#fff}
+.acts{display:flex;gap:8px;margin-top:12px}
+.acts button{flex:1;padding:14px 4px;border-radius:12px;border:2px solid #ddd;background:#fff;font-size:16px;font-weight:700;color:#111}
+.acts .v.on{background:#1f9d55;border-color:#1f9d55;color:#fff}
+.acts .a.on{background:#1a73e8;border-color:#1a73e8;color:#fff}
+.acts .d.on{background:#8a8a8a;border-color:#8a8a8a;color:#fff}
+.acts .x.on{background:#c8102e;border-color:#c8102e;color:#fff}
+.obs{display:flex;gap:8px;margin-top:10px}
+.obs input{padding:11px;font-size:15px;border-radius:10px}
+.mic{flex:none;padding:0 14px;border-radius:10px;border:0;background:#f0f0f0;font-size:14px;font-weight:600;color:#111}
+.mic.on{background:#c8102e;color:#fff}
+.vazio{text-align:center;color:#777;padding:40px 10px;font-size:16px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#111;color:#fff;padding:11px 18px;border-radius:22px;font-size:15px;opacity:0;transition:.2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div id="login">
+  <h1>Nova Plataforma</h1>
+  <p class="sub">Marque o que você quer ter. Fica salvo na hora.</p>
+  <input type="password" id="senha" placeholder="Senha" autocomplete="current-password">
+  <div class="err" id="erroLogin"></div>
+  <button class="btn" id="entrar">Entrar</button>
+</div>
+
+<div id="app" class="hide">
+  <header>
+    <h1>Nova Plataforma — o que eu quero</h1>
+    <div class="prog"><span id="conta">0 de 0</span><div class="trilho"><i id="barra"></i></div></div>
+  </header>
+  <div class="faixa" id="filtros"></div>
+  <div class="faixa" id="secoes"></div>
+  <p class="dica">Toque na resposta. Ela salva sozinha. Tocar de novo desmarca.</p>
+  <div id="lista"></div>
+</div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const URL_SB='https://cuiqmczhtcrrxafmzmhh.supabase.co';
+const KEY='sb_publishable_2A36EPYGbgAXMOPj0Up6yg_IxSsYmak';
+const BOT={tem:[['manter','Manter','v'],['melhorar','Melhorar','a'],['tirar','Tirar','x']],
+           novo:[['quero','Quero','v'],['depois','Depois','d'],['nao','Não quero','x']]};
+const FILTROS=[['todos','Todos'],['faltam','Faltam'],['novos','Novos da pesquisa'],['sim','O que eu quis']];
+let SENHA='',D=[],filtro='todos',secao='';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1500)}
+async function rpc(fn,args){
+  const r=await fetch(URL_SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  if(!r.ok)throw new Error(await r.text());
+  return r.json();
+}
+async function entrar(auto){
+  const s=auto||$('senha').value.trim();
+  if(!s){$('erroLogin').textContent='Digite a senha.';return}
+  $('erroLogin').textContent='Abrindo...';
+  try{
+    D=await rpc('plat_listar',{p_senha:s});
+    SENHA=s;try{localStorage.setItem('ig_senha',s)}catch(e){}
+    $('login').classList.add('hide');$('app').classList.remove('hide');
+    montaFiltros();desenha();
+  }catch(e){$('erroLogin').textContent='Senha errada ou sem conexão.';try{localStorage.removeItem('ig_senha')}catch(x){}}
+}
+function montaFiltros(){
+  $('filtros').innerHTML=FILTROS.map(f=>'<button class="chip'+(f[0]===filtro?' on':'')+'" data-f="'+f[0]+'">'+f[1]+'</button>').join('');
+  const ss=[...new Set(D.map(x=>x.s))];
+  $('secoes').innerHTML='<button class="chip'+(secao===''?' on':'')+'" data-s="">Tudo</button>'+ss.map(s=>'<button class="chip'+(s===secao?' on':'')+'" data-s="'+esc(s)+'">'+esc(s)+'</button>').join('');
+  document.querySelectorAll('#filtros .chip').forEach(b=>b.onclick=()=>{filtro=b.dataset.f;montaFiltros();desenha()});
+  document.querySelectorAll('#secoes .chip').forEach(b=>b.onclick=()=>{secao=b.dataset.s;montaFiltros();desenha();window.scrollTo(0,0)});
+}
+function passa(x){
+  if(secao&&x.s!==secao)return false;
+  if(filtro==='faltam')return !x.r;
+  if(filtro==='novos')return x.p;
+  if(filtro==='sim')return x.r==='quero'||x.r==='melhorar'||x.r==='manter';
+  return true;
+}
+function progresso(){
+  const f=D.filter(x=>x.r).length;
+  $('conta').textContent=f+' de '+D.length+' respondidos';
+  $('barra').style.width=(D.length?100*f/D.length:0)+'%';
+}
+function cartao(x){
+  const b=BOT[x.k]||BOT.novo;
+  return '<div class="item" id="i'+x.n+'"><div class="topo"><div class="num">'+x.n+'</div><div><div class="txt">'+esc(x.t)+'</div>'+
+    '<div class="tags">'+(x.p?'<span class="tag novo">Novo da pesquisa</span>':'')+(x.k==='tem'?'<span class="tag">Você já tem</span>':'')+(x.o?'<span class="tag">Quem faz: '+esc(x.o)+'</span>':'')+'</div></div></div>'+
+    '<div class="acts">'+b.map(o=>'<button class="'+o[2]+(x.r===o[0]?' on':'')+'" data-n="'+x.n+'" data-r="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>'+
+    '<div class="obs"><input type="text" placeholder="Observação (opcional)" value="'+esc(x.b)+'" data-n="'+x.n+'"><button class="mic" data-n="'+x.n+'">Falar</button></div></div>';
+}
+function desenha(){
+  progresso();
+  const v=D.filter(passa);
+  if(!v.length){$('lista').innerHTML='<div class="vazio">Nada aqui. Tudo respondido nesta parte.</div>';return}
+  let h='',ult=null;
+  v.forEach(x=>{if(x.s!==ult){h+='<h2>'+esc(x.s)+'</h2>';ult=x.s}h+=cartao(x)});
+  $('lista').innerHTML=h;
+}
+async function salva(x,antes){
+  try{await rpc('plat_responder',{p_senha:SENHA,p_num:x.n,p_resposta:x.r||null,p_obs:x.b||null});toast('Salvo')}
+  catch(e){x.r=antes.r;x.b=antes.b;pinta(x);toast('Não salvou, tente de novo')}
+}
+function pinta(x){
+  const el=$('i'+x.n);if(!el)return;
+  el.querySelectorAll('.acts button').forEach(b=>b.classList.toggle('on',b.dataset.r===x.r));
+  const i=el.querySelector('.obs input');if(document.activeElement!==i)i.value=x.b||'';
+  progresso();
+}
+$('lista').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const x=D.find(y=>y.n==b.dataset.n);if(!x)return;
+  if(b.classList.contains('mic')){fala(x,b);return}
+  const antes={r:x.r,b:x.b};
+  x.r=(x.r===b.dataset.r)?null:b.dataset.r;
+  pinta(x);salva(x,antes);
+});
+$('lista').addEventListener('change',e=>{
+  const i=e.target;if(i.tagName!=='INPUT')return;
+  const x=D.find(y=>y.n==i.dataset.n);if(!x)return;
+  const antes={r:x.r,b:x.b};x.b=i.value.trim();salva(x,antes);
+});
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function fala(x,b){
+  if(!SR){const i=b.parentNode.querySelector('input');i.focus();toast('Use o microfone do teclado');return}
+  try{
+    const rec=new SR();rec.lang='pt-BR';rec.interimResults=false;
+    b.classList.add('on');
+    rec.onresult=ev=>{const antes={r:x.r,b:x.b};x.b=((x.b?x.b+' ':'')+ev.results[0][0].transcript).trim();pinta(x);salva(x,antes)};
+    rec.onend=()=>b.classList.remove('on');
+    rec.onerror=()=>{b.classList.remove('on');toast('Não ouvi, tente de novo')};
+    rec.start();
+  }catch(e){b.classList.remove('on')}
+}
+$('entrar').onclick=()=>entrar();
+$('senha').onkeydown=e=>{if(e.key==='Enter')entrar()};
+try{const s=localStorage.getItem('ig_senha');if(s)entrar(s)}catch(e){}
+</script>
+</body>
+</html>
