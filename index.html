@@ -324,6 +324,7 @@ select.mes{appearance:none;-webkit-appearance:none;background:#232733 url("data:
 .cxf .prow .px{border:0;background:transparent;color:#c0262d;font-weight:800;font-size:1.2rem;padding:6px 8px;cursor:pointer}
 .cxf .padd{border:1px dashed var(--line);background:#fff;border-radius:999px;padding:9px 14px;font:700 .9rem inherit;cursor:pointer;color:var(--ink)}
 .cxf .pres{font-size:.85rem;margin-top:6px;font-weight:700}
+.pdw{display:flex;flex-direction:column;gap:6px;margin-top:8px}.pdl{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#eef2ff;border-radius:12px;padding:6px 10px}.pdl span{font-size:.82rem;font-weight:700;color:#1e3a8a}.pdb{border:1.5px solid #12895a;background:#fff;color:#12895a;border-radius:999px;padding:7px 14px;font-weight:800;font-size:.82rem;cursor:pointer;min-height:36px}.pdb.on{background:#12895a;color:#fff}
 .parcl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .parcl span{background:#eef2ff;color:#1e3a8a;border-radius:999px;padding:3px 10px;font-size:.8rem;font-weight:700}
 .vf{padding:8px 0;border-top:1px solid var(--line)}.vf:first-of-type{border-top:0}
@@ -573,8 +574,8 @@ function fichaTopo(e){const falta=campos(e).filter(c=>c.v==null).length;
 /* ===== Conta do mês: tudo que entra e sai para o funcionário no mês ===== */
 function mesDesconto(r){if(r.d.mesdesc)return r.d.mesdesc;const d=new Date(r.ce);let a=d.getFullYear(),m=d.getMonth()+1;if(d.getDate()>20){m++;if(m>12){m=1;a++;}}return a+'-'+String(m).padStart(2,'0');}
 function valesNoMes(e,ym){const L=[];valesDe(e).filter(r=>r.d.st!=='Descontado').forEach(r=>{
-  if(r.d.parcelas&&r.d.parcelas.length)r.d.parcelas.forEach((p,i)=>{if(p.mes===ym&&!APLIC.has(r.id+'#'+i))L.push({r,valor:valNum(p.valor),parc:r.d.parcelas.length>1?(i+1)+'ª de '+r.d.parcelas.length:''});});
-  else if(mesDesconto(r)===ym)L.push({r,valor:valNum(r.d.valor),parc:''});});return L;}
+  if(r.d.parcelas&&r.d.parcelas.length)r.d.parcelas.forEach((p,i)=>{if(p.mes===ym&&!p.desc&&!APLIC.has(r.id+'#'+i))L.push({r,ix:i,valor:valNum(p.valor),parc:r.d.parcelas.length>1?(i+1)+'ª de '+r.d.parcelas.length:''});});
+  else if(mesDesconto(r)===ym)L.push({r,ix:-1,valor:valNum(r.d.valor),parc:''});});return L;}
 function contaMes(e){const ym=mesYM(); let itens=[];
   try{gerarAgenda().filter(d=>d.data.slice(0,7)===ym).forEach(d=>d.itens.filter(i=>i.quem===e.nome).forEach(i=>itens.push({bruto:i.bruto,abat:i.abat,id:i.id,data:d.dia,tit:d.titulo,desc:i.motivo,valor:i.valor,obs:i.obs,baixa:(REV[i.id]||{}).a,pago:PAGO.includes((REV[i.id]||{}).s),forma:FORMA[(REV[i.id]||{}).s]||''})));}catch(err){}
   const vs=valesNoMes(e,ym), ex=REGS.filter(r=>r.tipo==='extra'&&r.func===e.id&&(r.d.data||'').slice(0,7)===ym), extot=ex.reduce((t,r)=>t+valNum(r.d.valor),0);
@@ -589,7 +590,7 @@ function contaHTML(e){const c=contaMes(e), nm=(MESES.find(m=>m.id===MESATUAL)||{
      ${pgEsc===i.id?`<div class="formas"><b>Como foi pago?</b>${['pix','dinheiro','cartao','transf'].map(f=>`<button type="button" data-forma="${f}" data-id="${i.id}">${FORMA[f]}</button>`).join('')}<button type="button" class="cx" data-forma="" data-id="${i.id}">Cancelar</button></div>`:''}`).join('')||'<div class="ct-d">Nada a receber neste mês.</div>'}
    <div class="ct-sub">Saídas (vales e compras a descontar)</div>
    <div class="ct-d" style="margin-bottom:4px">Os vales com data escolhida (dia 20 ou final do mês) já estão descontados nos pagamentos acima.</div>
-   ${c.vs.map(v=>`<div class="ct-l"><div><b>${esc(v.r.d.tipo||'Vale')}${v.parc?' · parcela '+v.parc:''}</b><div class="ct-d">${esc(v.r.d.motivo||'')} · lançado em ${new Date(v.r.ce).toLocaleDateString('pt-BR')}</div></div><div class="ct-v num neg">− ${F(v.valor)}</div></div>`).join('')||'<div class="ct-d">Nenhum vale para descontar neste mês.</div>'}
+   ${c.vs.map(v=>`<div class="ct-l"><div><b>${esc(v.r.d.tipo||'Vale')}${v.parc?' · parcela '+v.parc:''}</b><div class="ct-d">${esc(v.r.d.motivo||'')} · lançado em ${new Date(v.r.ce).toLocaleDateString('pt-BR')}</div></div><div class="ct-v num neg">− ${F(v.valor)}<div class="ct-b"><button type="button" class="pdb" data-desc="${v.r.id}" data-ix="${v.ix}">Descontado</button></div></div></div>`).join('')||'<div class="ct-d">Nenhum vale para descontar neste mês.</div>'}
    ${c.ex.length?`<div class="ct-sub">Pagamentos extras já pagos (fora da conta acima)</div>${c.ex.map(r=>`<div class="ct-l"><div><b>${esc(r.d.motivo||'Extra')}</b><div class="ct-d">${r.d.data?dBR(r.d.data):''}${r.d.forma?' · '+esc(r.d.forma):''}</div></div><div class="ct-v num">${F(valNum(r.d.valor))}</div></div>`).join('')}<div class="ct-r"><span>Extras pagos no mês</span><b class="num">${F(c.extot)}</b></div>`:''}
    <div class="ct-tot"><div class="ct-r"><span>Entradas</span><b class="num">${F(c.ent)}</b></div><div class="ct-r"><span>Saídas (vales)</span><b class="num neg">− ${F(c.sai)}</b></div>
      <div class="ct-r big"><span>Total a pagar no mês</span><b class="num">${F(c.total)}</b></div>
@@ -707,7 +708,7 @@ const REGSF=[['documentos','Documentos'],['saude','Saúde'],['ponto','Ponto e jo
 function regsFicha(e){return `<div class="blk"><h3>Registros de ${esc(e.nome)}</h3><div class="chips">${REGSF.filter(([k])=>TIPOS[k]).map(([k,l])=>{const n=REGS.filter(r=>ehDe(r,TIPOS[k])&&r.func===e.id).length;return `<button type="button" class="chip" data-fregs="${k}" data-func="${e.id}">${l}${n?' ('+n+')':''}</button>`;}).join('')}</div><div class="ct-d" style="margin-top:6px">Toque para ver ou lançar só desta pessoa.</div></div>`;}
 function valesFicha(e){const vs=valesDe(e);
   const it=vs.map(r=>`<div class="vf"><div class="vf1"><b>${F(valNum(r.d.valor))}</b> · ${esc(r.d.tipo||'Vale')}${r.d.pago?' <span class="tag t-green">pago'+(r.d.pagoEm?' em '+new Date(r.d.pagoEm).toLocaleDateString('pt-BR'):'')+'</span>':' <span class="tag t-amber">a pagar</span>'}${r.d.st==='Descontado'?' <span class="tag t-green">descontado</span>':''}</div>
-    ${r.d.motivo?`<div class="vf2">${esc(r.d.motivo)}</div>`:''}${parcHTML(r.d)}
+    ${r.d.motivo?`<div class="vf2">${esc(r.d.motivo)}</div>`:''}${descBtns(r)||parcHTML(r.d)}
     <div class="vf3">${new Date(r.ce).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})} · lançado por ${esc(r.cp||'')}${(r.d.arqs||[]).map(a=>` · <button type="button" class="vfb" data-ver="${esc(a.path)}">ver foto</button>`).join('')}</div></div>`).join('');
   return `<div class="blk money3"><h3>Vales e compras${vs.length?` · falta descontar ${F(valesPend(e))}`:''}</h3>${it||'<div class="vf2" style="padding:6px 0">Nenhum vale lançado.</div>'}</div>`;}
 function fieldHTML(c){
@@ -753,7 +754,7 @@ function diasTrab(dataPg,segSex){const d0=new Date(dataPg+'T12:00:00');const a=d
   for(let d=new Date(a,m,1,12);d.getMonth()===m;d.setDate(d.getDate()+1)){const w=d.getDay(),iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(w===0||(segSex&&w===6)||FERIADOS.includes(iso))continue;n++;}return n;}
 let APLIC=new Set();
 const QLAB={dia20:'dia 20 (adiantamento)',fim:'final do mês (saldo)'};
-function valesQuando(e,ym,q){const L=[];REGS.filter(r=>r.tipo==='vale'&&r.func===e.id&&r.d.st!=='Descontado').forEach(r=>(r.d.parcelas||[]).forEach((p,ix)=>{if(p.mes===ym&&p.quando===q&&valNum(p.valor)>0)L.push({k:r.id+'#'+ix,valor:valNum(p.valor),tipo:r.d.tipo||'Vale',motivo:r.d.motivo||'',ce:r.ce});}));return L;}
+function valesQuando(e,ym,q){const L=[];REGS.filter(r=>r.tipo==='vale'&&r.func===e.id&&r.d.st!=='Descontado').forEach(r=>(r.d.parcelas||[]).forEach((p,ix)=>{if(p.mes===ym&&p.quando===q&&!p.desc&&valNum(p.valor)>0)L.push({k:r.id+'#'+ix,valor:valNum(p.valor),tipo:r.d.tipo||'Vale',motivo:r.d.motivo||'',ce:r.ce});}));return L;}
 const mesAnt=ym=>{const [a,m]=ym.split('-').map(Number);const d=new Date(a,m-2,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
 function gerarAgenda(){
   const A=D.AGENDA; if(!A)return [];
@@ -1105,6 +1106,7 @@ function cardReg(cfg,r){const ln=cfg.linha(r).filter(Boolean);
      if(cfg.tipo==='ficha')return `<div class="rg"><div class="t1">${esc(nomeF(r.func))}</div>${fichaCorpo(r)}<div class="bt"><button type="button" data-redit="${r.id}">Editar</button><button type="button" class="del" data-rdel="${r.id}">Excluir</button></div></div>`;
      return `<div class="rg"><div class="h"><div><div class="t1">${esc(nomeF(r.func))}${r.d.nome?' · '+esc(r.d.nome):''}</div></div></div>
       ${ln.map((x,i)=>`<div class="${i?'t2':''}" ${i?'':'style="font-weight:700"'}>${esc(x)}</div>`).join('')}
+      ${(r.tipo==='vale'||r.tipo==='descmerc')?descBtns(r):''}
       <div class="bt">${(r.d.arqs||[]).map((a,i)=>`<button type="button" data-ver="${esc(a.path)}">Ver ${a.pdf?'PDF':'foto'}${r.d.arqs.length>1?' '+(i+1):''}</button>`).join('')}<button type="button" data-redit="${r.id}">Editar</button><button type="button" class="del" data-rdel="${r.id}">Excluir</button></div>
       <div class="by">${esc(r.cp||'')} · ${new Date(r.ce).toLocaleDateString('pt-BR')}${r.ap&&r.ae!==r.ce?` · editado por ${esc(r.ap)}`:''}</div></div>`}
 function gridReg(cfg,L){
@@ -1196,6 +1198,7 @@ document.addEventListener('click',ev=>{
   const re=t.closest('[data-redit]'); if(re){regEdit=re.dataset.redit;renderReg(aba);$('rform').scrollIntoView({block:'center'});return;}
   const rd=t.closest('[data-rdel]'); if(rd){if(rd.dataset.c!=='1'){rd.dataset.c='1';rd.textContent='Toque de novo para excluir';return;}
     rpc('rh_reg_excluir',{p_senha:SENHA,p_id:rd.dataset.rdel}).then(async()=>{await carregar();render();toast('Registro excluído');});return;}
+  const dsc=t.closest('[data-desc]'); if(dsc){marcaDesc(dsc.dataset.desc,+dsc.dataset.ix);return;}
   const vr=t.closest('[data-ver]'); if(vr){verArq(vr.dataset.ver);return;}
   const ab=t.closest('[data-abre]'); if(ab){abrirFicha(ab.dataset.abre);return;}
   if(t.closest('#fvolta')||t.closest('[data-volta]')){fecharFicha();return;}
@@ -1389,13 +1392,13 @@ function cxCard(r){
    ${pg?`<div class="t2">Pago em ${dtBR(r.d.pagoEm)}${r.d.pagoForma?' · '+esc(r.d.pagoForma):''}${r.d.pagoPor?' · por '+esc(r.d.pagoPor):''}</div>`:''}
    ${r.d.motivo?`<div class="t2">${esc(r.d.motivo)}</div>`:''}
    ${(()=>{const sp=vSplit(r.d);return `<div class="t2">Total <b>${F(sp.tot)}</b> · já descontado <b>${F(sp.desc)}</b> · <b>falta ${F(sp.falta)}</b></div>`;})()}
-   ${parcHTML(r.d)}
+   ${descBtns(r)||parcHTML(r.d)}
    <div class="bt">${(r.d.arqs||[]).map(a=>`<button type="button" data-ver="${esc(a.path)}">Ver ${a.pdf?'PDF':'foto'}</button>`).join('')}${bpago}${(desc||pg)?'':`<button type="button" data-cxedit="${r.id}">Editar</button><button type="button" class="del" data-cxdel="${r.id}">Excluir</button>`}</div>
    <div class="by">Lançado em ${dtBR(r.ce)}</div></div>`;}
 function parcData(p){const x=String(p.mes||'').split('-').map(Number);if(!x[0])return null;return p.quando==='dia20'?new Date(x[0],x[1]-1,20):new Date(x[0],x[1],0);}
 function vSplit(d){const tot=valNum(d.valor);if(d.st==='Descontado')return{tot,desc:tot,falta:0};
   const h=new Date();h.setHours(0,0,0,0);const ps=(d.parcelas||[]).filter(p=>valNum(p.valor)>0&&p.mes);if(!ps.length)return{tot,desc:0,falta:tot};
-  let desc=0;ps.forEach(p=>{const dt=parcData(p);if(dt&&dt<=h)desc+=valNum(p.valor);});desc=Math.min(desc,tot);return{tot,desc,falta:Math.round((tot-desc)*100)/100};}
+  let desc=0;ps.forEach(p=>{const dt=parcData(p);if(p.desc||(dt&&dt<=h))desc+=valNum(p.valor);});desc=Math.min(desc,tot);return{tot,desc,falta:Math.round((tot-desc)*100)/100};}
 function cxResumo(){
   const w=$('cxresw');if(!w)return;  const m={};CX.registros.filter(r=>r.d.st!=='Descontado').forEach(r=>{
     const e=CX.equipe.find(x=>x.id===r.func);const k=r.func;if(!m[k])m[k]={id:k,nome:e?e.nome:'—',tot:0,desc:0,dev:0,apagar:0,n:0,meses:{}};
@@ -1434,6 +1437,17 @@ async function cxDesfazPago(id){
   catch(e){toast('Não salvou. Tente de novo.');}}
 function renderCaixa(){$('cxquem').textContent='Olá, '+CX.quem;$('cxsair').textContent=CX.admin?'‹ Voltar ao painel':'Sair';cxForm();cxResumo();cxLista();cxAba(cxAb);}
 const parcHTML=d=>(d.parcelas&&d.parcelas.length)?`<div class="parcl">${d.parcelas.map(p=>`<span>${esc(nomeMes(p.mes))}: ${F(valNum(p.valor))}${p.quando?' · '+(p.quando==='dia20'?'dia 20':'final do mês'):''}</span>`).join('')}</div>`:'';
+const podeDesc=()=>!(typeof CX!=='undefined'&&CX&&!CX.admin);
+function descBtns(r){if(!podeDesc())return'';const d=r.d,ps=d.parcelas||[];
+  const b=(ix,on,txt)=>`<div class="pdl"><span>${txt}</span><button type="button" class="pdb ${on?'on':''}" data-desc="${r.id}" data-ix="${ix}">${on?'Descontado ✓ (desfazer)':'Descontado'}</button></div>`;
+  if(ps.length)return `<div class="pdw">${ps.map((p,i)=>b(i,!!p.desc||d.st==='Descontado',esc(nomeMes(p.mes))+': '+F(valNum(p.valor))+(p.quando?' · '+(p.quando==='dia20'?'dia 20':'final do mês'):''))).join('')}</div>`;
+  return `<div class="pdw">${b(-1,d.st==='Descontado','Desconto: '+F(valNum(d.valor)))}</div>`;}
+async function marcaDesc(id,ix){const r=REGS.find(x=>x.id===id);if(!r)return;const d={...r.d};
+  if(ix>=0&&d.parcelas&&d.parcelas[ix]){d.parcelas=d.parcelas.map((p,i)=>i===ix?{...p,desc:!p.desc,...(!p.desc?{descEm:new Date().toISOString(),descPor:QUEM}:{descEm:null,descPor:null})}:p);
+    d.st=d.parcelas.every(p=>p.desc)?'Descontado':'A descontar';}
+  else{d.st=d.st==='Descontado'?'A descontar':'Descontado';if(d.parcelas&&d.parcelas.length)d.parcelas=d.parcelas.map(p=>({...p,desc:d.st==='Descontado'}));}
+  try{await rpc('rh_reg_salvar',{p_senha:SENHA,p_id:r.id,p_tipo:r.tipo,p_func:r.func,p_dados:d});await carregar();if(typeof cxAtualiza==='function')cxAtualiza();if(CX&&CX.admin)renderCaixa();else render();toast(d.st==='Descontado'?'Marcado como descontado':'Desconto atualizado');}
+  catch(e){toast('Não salvou. Tente de novo.');}}
 /* Fábio e Taine também lançam vales, na mesma tela da Cris */
 function cxAtualiza(){if(CX&&CX.admin)CX={admin:true,quem:QUEM,equipe:(D.EQUIPE||[]).map(e=>({id:e.id,nome:e.nome,funcao:e.funcao})),registros:REGS.filter(r=>r.tipo==='vale'),pagtos:REGS.filter(r=>r.tipo==='pagto')};}
 function abrirVales(){CX={admin:true};cxAtualiza();cxEdit=null;$('app').hidden=true;$('cx').hidden=false;renderCaixa();window.scrollTo(0,0);}
