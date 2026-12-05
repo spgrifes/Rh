@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-br"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><title>Avisos da Eva</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.4 -apple-system,system-ui,sans-serif;background:#f2f2f2;color:#111}
+header{background:#e10600;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1}header button{background:#fff2;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-size:14px}
+main{padding:12px;max-width:640px;margin:0 auto}
+.login{max-width:340px;margin:60px auto;padding:0 16px;text-align:center}
+.login input,.login button{width:100%;padding:14px;font-size:17px;border-radius:10px;border:1px solid #ccc;margin-top:10px}
+.login button{background:#e10600;color:#fff;border:0}
+.card{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 2px #0001}
+.top{display:flex;align-items:center;gap:8px}.top b{flex:1}
+.on,.off{font-size:12px;font-weight:700;border-radius:20px;padding:3px 10px}.on{background:#d9f7e0;color:#0a7a2a}.off{background:#eee;color:#777}
+.nums{display:flex;gap:14px;margin-top:6px;font-size:14px;color:#555;flex-wrap:wrap}.nums .bad{color:#c00;font-weight:700}
+.msg{margin-top:10px}.bolha{background:#fff;border-radius:10px;max-width:92%;box-shadow:0 1px 1px #0003;overflow:hidden}
+.zap{background:#e5ddd5;border-radius:12px;padding:12px}
+.bolha img{width:100%;display:block}.bolha .t{padding:8px 10px;white-space:pre-wrap;font-size:15px}
+.bolha .h{font-size:11px;color:#888;text-align:right;padding:0 10px 6px}
+.bolha .bt{border-top:1px solid #eee;text-align:center;color:#0a84c6;padding:10px;font-weight:600}
+.meta{font-size:13px;color:#666;margin:6px 2px}.tag{display:inline-block;font-size:11px;border-radius:6px;padding:1px 6px;margin-left:4px}
+.t-erro{background:#fde0e0;color:#b00}.t-canc{background:#eee;color:#666}.t-pend{background:#fff3cd;color:#8a6d00}.t-teste{background:#e0e8ff;color:#2848b0}.t-clic{background:#d9f7e0;color:#0a7a2a}
+.voltar{background:none;border:0;color:#e10600;font-size:16px;padding:8px 0}
+.vazio{text-align:center;color:#777;padding:30px}
+</style></head><body>
+<header><h1>Avisos da Eva</h1><button id="sair" hidden>Sair</button></header>
+<main id="app"></main>
+<script>
+const URL="https://cuiqmczhtcrrxafmzmhh.supabase.co/rest/v1/rpc/",KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN1aXFtY3podGNycnhhZm16bWhoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI2MTIwMjAsImV4cCI6MjEwODE4ODAyMH0.FX-K-fND6aSdIw0cCS3UQhw9jDuy2AA9UyiETrMjonE";
+const $=s=>document.querySelector(s),app=$("#app");let T="";try{T=localStorage.getItem("av_t")||""}catch(e){}
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+async function rpc(fn,b){const r=await fetch(URL+fn,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify(b)});return r.json()}
+const hora=d=>d?new Date(d).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"";
+const bold=s=>esc(s).replace(/\*([^*]+)\*/g,"<b>$1</b>");
+function login(msg){$("#sair").hidden=true;app.innerHTML=`<div class="login"><p>Digite a senha</p><input id="s" type="password" autocomplete="current-password" placeholder="Senha"><button id="e">Entrar</button><p style="color:#c00">${msg||""}</p></div>`;
+ const go=async()=>{const r=await rpc("eva_avisos_login",{p_senha:$("#s").value});if(r.ok){T=r.token;try{localStorage.setItem("av_t",T)}catch(e){}lista()}else login(r.erro||"Erro")};
+ $("#e").onclick=go;$("#s").onkeydown=e=>{if(e.key==="Enter")go()};}
+$("#sair").onclick=()=>{try{localStorage.removeItem("av_t")}catch(e){}T="";login()};
+async function dados(fluxo,envios){const r=await rpc("eva_avisos_dados",{p_token:T,p_fluxo:fluxo||null,p_envios:!!envios});if(!r.ok){login("Entre de novo");return null}return r}
+async function lista(){$("#sair").hidden=false;app.innerHTML='<div class="vazio">Carregando…</div>';const r=await dados();if(!r)return;
+ app.innerHTML=r.resumo.map(f=>`<div class="card" data-c="${f.codigo}"><div class="top"><b>${esc(f.nome)}</b><span class="${f.ligado?"on":"off"}">${f.ligado?"LIGADO":"DESLIGADO"}</span></div>
+ <div class="nums"><span>Hoje: <b>${f.hoje}</b></span><span>Total: ${f.total}</span>${f.erros?`<span class="bad">Falhas: ${f.erros}</span>`:""}${f.pendentes?`<span>Na fila: ${f.pendentes}</span>`:""}${f.ultimo?`<span>Último: ${hora(f.ultimo)}</span>`:""}</div></div>`).join("")+
+ `<div class="meta" style="text-align:center"><a href="#" id="todos" style="color:#e10600">Ver todos os envios</a></div>`;
+ document.querySelectorAll(".card").forEach(c=>c.onclick=()=>envios(c.dataset.c));$("#todos").onclick=e=>{e.preventDefault();envios("")};}
+async function envios(fl){app.innerHTML='<div class="vazio">Carregando…</div>';const r=await dados(fl,true);if(!r)return;
+ const nome=fl?(r.resumo.find(x=>x.codigo===fl)||{}).nome:"Todos os avisos";
+ let h=`<button class="voltar" id="v">← Voltar</button><h3 style="margin:4px 2px">${esc(nome)}</h3>`;
+ if(!r.envios.length)h+='<div class="vazio">Nenhum envio ainda.</div>';
+ for(const e of r.envios){const m=e.msg;
+  const tags=(e.teste?'<span class="tag t-teste">teste</span>':"")+(e.status==="erro"?'<span class="tag t-erro">falhou</span>':"")+(e.status==="cancelado"?'<span class="tag t-canc">não enviado</span>':"")+(e.status==="pendente"?'<span class="tag t-pend">na fila</span>':"")+(e.clicou?'<span class="tag t-clic">clicou</span>':"");
+  h+=`<div class="card"><div class="meta" style="margin:0 0 8px"><b>${esc(e.nome||"sem nome")}</b> · ${esc(e.telefone)} · ${hora(e.quando)}${tags}${!fl?`<br>${esc(e.fluxo_nome)}`:""}</div>
+  <div class="zap"><div class="bolha">${m.imagem?`<img src="${esc(m.imagem)}" alt="">`:""}<div class="t">${bold(m.corpo)}</div><div class="h">${hora(e.quando)}</div>${m.botao?`<div class="bt">${esc(m.botao)}</div>`:""}</div></div>
+  ${e.erro&&e.status!=="enviado"?`<div class="meta">Motivo: ${esc(e.erro)}</div>`:""}</div>`;}
+ app.innerHTML=h;$("#v").onclick=lista;}
+T?lista():login();
+</script></body></html>
