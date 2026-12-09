@@ -19,16 +19,16 @@ pre{white-space:pre-wrap;background:#fff;border-radius:12px;padding:12px;font:14
 var U='https://cuiqmczhtcrrxafmzmhh.supabase.co/rest/v1/checklist_contagens?select=menu,titulo,criado_em,itens&order=criado_em.desc&limit=300',K='sb_publishable_2A36EPYGbgAXMOPj0Up6yg_IxSsYmak';
 function esc(s){return String(s).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]});}
 fetch(U,{headers:{apikey:K,Authorization:'Bearer '+K}}).then(function(r){return r.json()}).then(function(rows){
- var m={};rows.forEach(function(r){r.itens.forEach(function(x){var k=r.menu+'|'+x.n;(m[k]=m[k]||{t:r.titulo,n:x.n,h:[]}).h.push({d:r.criado_em,s:x.s,g:x.g||0});});});
+ var m={};rows.forEach(function(r){r.itens.forEach(function(x){var k=r.menu+'|'+x.n;(m[k]=m[k]||{t:r.titulo,n:x.n,h:[]}).h.push({d:r.criado_em,s:x.s,g:x.g||0,p:x.p||0});});});
  var al=[],va=[];Object.keys(m).forEach(function(k){var o=m[k],a=o.h[0],b=o.h[1];
-  if(a.s==='no'||a.g<=2)al.push({t:o.t,n:o.n,s:a.s,g:a.g});
+  if(a.s==='no'||(a.g<=2&&(a.p||0)<6))al.push({t:o.t,n:o.n,s:a.s,g:a.g,p:a.p||0});
   if(a.s==='ok'&&b&&b.s==='ok'&&a.g!==b.g)va.push({t:o.t,n:o.n,a:b.g,b:a.g});});
  document.getElementById('q').textContent=rows.length+' contagem(ns) registrada(s)';
- var h='';al.sort(function(x,y){return x.t<y.t?-1:1}).forEach(function(x){h+='<div class="r"><span><b>'+esc(x.n)+'</b><div class="sub">'+esc(x.t)+'</div></span><span class="red">'+(x.s==='no'?'NÃO TEM':x.g+' grade(s)')+'</span></div>';});
+ var h='';al.sort(function(x,y){return x.t<y.t?-1:1}).forEach(function(x){h+='<div class="r"><span><b>'+esc(x.n)+'</b><div class="sub">'+esc(x.t)+'</div></span><span class="red">'+(x.s==='no'?'NÃO TEM':(x.p?(x.g?x.g+' grade(s) + ':'')+x.p+' solta(s)':x.g+' grade(s)'))+'</span></div>';});
  document.getElementById('al').innerHTML=h||'<div class="r">Nenhum item em alerta.</div>';
  h='';va.forEach(function(x){h+='<div class="r"><span><b>'+esc(x.n)+'</b><div class="sub">'+esc(x.t)+'</div></span><span class="'+(x.b<x.a?'red':'grn')+'">'+x.a+' → '+x.b+' grades</span></div>';});
  document.getElementById('va').innerHTML=h||'<div class="r">Ainda sem duas contagens do mesmo item para comparar.</div>';
- var tx='*Reposição SP Grifes*\n\n',n=0;al.forEach(function(x){n++;tx+=n+'. '+x.n+' ('+x.t+') — '+(x.s==='no'?'não tem':x.g+' grade(s)')+'\n\n';});
+ var tx='*Reposição SP Grifes*\n\n',n=0;al.forEach(function(x){n++;tx+=n+'. '+x.n+' ('+x.t+') — '+(x.s==='no'?'não tem':(x.p?(x.g?x.g+' grade(s) + ':'')+x.p+' solta(s)':x.g+' grade(s)'))+'\n\n';});
  if(!n)tx+='Nada para pedir agora.';
  var p=document.getElementById('tx');p.textContent=tx;
  document.getElementById('cp').onclick=function(){p.style.display='block';try{navigator.clipboard.writeText(tx);this.textContent='Copiado! Cole no WhatsApp';}catch(e){}};
