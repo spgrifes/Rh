@@ -26,6 +26,7 @@ css.textContent='.tabs,.bar,.cnt,.btns,.clr,.st,.sum,.mini,#limpar,#limpar2,#vaz
 '#hs-top{margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;font:700 14px system-ui,sans-serif;color:#111}'+
 '#hs-top label{display:flex;align-items:center;gap:6px}#hs-top input{width:64px;height:40px;text-align:center;font:800 20px system-ui;border:2px solid #d4af37;border-radius:10px;background:#fff;color:#111}'+
 '#hs-tg b{font-size:20px;color:#12783a}'+
+'#hs-bot{max-width:660px;margin:18px auto 0;padding:14px;border-radius:14px;background:#fff;border:2px solid #d4af37;text-align:center;font:800 16px system-ui,sans-serif;color:#111}#hs-bot b{font-size:30px;color:#12783a;display:block}'+
 '.gr{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;background:#faf8f2;font:700 12px system-ui,sans-serif;color:#555}'+
 '.gr label{display:block;text-align:center}.gr small{display:block;font-size:11px;letter-spacing:.5px;margin-bottom:3px}'+
 '.gr input{width:100%;height:50px;text-align:center;font:800 24px system-ui;color:#111;background:#fff;border:2px solid #d8d5cd;border-radius:12px;-webkit-appearance:none;appearance:none}.gr input:focus{outline:none;border-color:#d4af37}'+
@@ -67,7 +68,7 @@ function pintaCard(i){var c=cards[i],el=c.querySelector('.gr');if(!el)return;
  if(!eg&&!ep){tt.textContent='';}
  else if(num(gr[i])>0&&!num(pg)){tt.className='tt aviso';tt.textContent='Informe lá em cima quantas peças tem cada grade';}
  else tt.innerHTML='TOTAL: <b>'+t+'</b> peças';}
-function pintaTudo(){var s=0;cards.forEach(function(c,i){pintaCard(i);s+=tot(i);});top.querySelector('#hs-tg b').textContent=s;}
+function pintaTudo(){var s=0;cards.forEach(function(c,i){pintaCard(i);s+=tot(i);});top.querySelector('#hs-tg b').textContent=s;var bb=document.getElementById('hs-bot');if(bb)bb.querySelector('b').textContent=s+' peças';}
 function campo(rot){return '<label><small>'+rot+'</small><input type="tel" inputmode="numeric" placeholder="0"></label>';}
 cards.forEach(function(c,i){
  c.classList.remove('ok','no','hide');
@@ -86,7 +87,8 @@ var msg=document.createElement('div');msg.id='hs-msg';
 var bt=document.createElement('button');bt.id='hs-fin';bt.type='button';bt.textContent='Finalizar contagem';
 var his=document.createElement('section');his.id='hs-his';
 var z=document.createElement('div');z.id='hs-z';z.innerHTML='<img alt="">';z.onclick=function(){z.classList.remove('on');};
-main.parentNode.insertBefore(msg,main.nextSibling);msg.after(bt);bt.after(his);document.body.appendChild(z);
+var bot=document.createElement('div');bot.id='hs-bot';bot.innerHTML='SOMA TOTAL DE PEÇAS<b>0 peças</b>';
+main.parentNode.insertBefore(bot,main.nextSibling);bot.after(msg);msg.after(bt);pintaTudo();bt.after(his);document.body.appendChild(z);
 function aviso(t,cor){msg.style.display='block';msg.style.background=cor||'#333';msg.textContent=t;}
 function zoom(src){z.querySelector('img').src=src;z.classList.add('on');}
 
@@ -121,8 +123,8 @@ function carrega(){
   his.innerHTML='<h2>Histórico de contagens</h2>';
   rows.forEach(function(r,k){
    var tem=r.itens.filter(function(x){return x.s==='ok';}),nao=r.itens.filter(function(x){return x.s==='no';});
-   var det=document.createElement('details');if(k===0)det.open=false;
-   var h='<summary><span>'+quando(r.criado_em)+'</span><i>'+tem.length+' tem · '+nao.length+' não tem'+(r.alertas?' · <span class="al">'+r.alertas+' alerta(s)</span>':'')+'</i></summary>';
+   var tt=tem.reduce(function(a,x){return a+(x.t||0);},0);var det=document.createElement('details');if(k===0)det.open=false;
+   var h='<summary><span>'+quando(r.criado_em)+(tt?' · '+tt+' peças':'')+'</span><i>'+tem.length+' tem · '+nao.length+' não tem'+(r.alertas?' · <span class="al">'+r.alertas+' alerta(s)</span>':'')+'</i></summary>';
    tem.forEach(function(x){var ix=nomes.indexOf(x.n),t=ix>=0?thumb(cards[ix]):null,low=pouco(x.g,x.p);
     h+='<div class="hs-r'+(low?' low':'')+'">'+(t&&t.src?'<img class="t" src="'+t.src+'" data-z="1">':(t&&t.cor?'<div class="dot" style="background:'+t.cor+'"></div>':'<div class="dot" style="background:#333"></div>'))+
     '<div class="nm2">'+esc(x.n)+'</div><div class="g">'+txt(x.g,x.p,x.q)+(low?' ⚠':'')+'</div></div>';});
