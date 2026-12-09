@@ -612,7 +612,9 @@ function linhaRet(p, tipo){
   if (tipo === "entregue" && p.foto) info += '<a class="c" style="display:block;font-size:12px" target="_blank" href="' + esc(p.foto) + '">Ver foto da entrega</a>';
   if (tipo === "pronto" && !p.recebido_em && PERFIL !== "retirada") info += '<span style="display:block;font-size:11px;color:#8a6500;margin-top:4px">Ainda não confirmado pela loja</span>';
   var bt = '';
-  if (tipo === "aguardando" && PERFIL !== "retirada") bt = '<button class="btn c-despachar" data-r="pronto" data-p="' + esc(p.pedido) + '">Pronto para despachar</button>';
+  if (tipo === "aguardando" && PERFIL !== "retirada") bt = p.separado
+    ? '<button class="btn c-despachar" data-r="pronto" data-p="' + esc(p.pedido) + '">Pronto para despachar</button>'
+    : '<div style="background:#fff3cd;color:#8a6500;border-radius:10px;padding:10px 12px;margin-top:8px;font-size:14px;font-weight:700">Ainda não foi separado no Play. Separe primeiro (fotos + Terminei) para liberar o despacho.</div>';
   if (tipo === "pronto" && PERFIL === "retirada") bt = p.recebido_em
     ? '<button class="btn c-entregue" data-r="entregue" data-p="' + esc(p.pedido) + '">Entregue ao cliente (tirar foto)</button><button class="btn c-desfazer" style="font-size:14px;padding:10px" data-r="desrecebi" data-p="' + esc(p.pedido) + '">Desfazer o recebi</button>'
     : '<button class="btn c-recebi" data-r="recebi" data-p="' + esc(p.pedido) + '">Recebi aqui na loja</button>';
