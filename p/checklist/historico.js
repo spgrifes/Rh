@@ -1,4 +1,4 @@
-/* Grades + Finalizar contagem + Histórico (SP Grifes). Funciona em todas as páginas de checklist. */
+/* Contagem de peças (SP Grifes): grades + soltas, total de peças, Finalizar contagem e Histórico. Todas as páginas de checklist. */
 (function(){
 var URL_DB='https://cuiqmczhtcrrxafmzmhh.supabase.co/rest/v1/checklist_contagens';
 var KEY_DB='sb_publishable_2A36EPYGbgAXMOPj0Up6yg_IxSsYmak';
@@ -10,19 +10,26 @@ if(!cards.length)return;
 var menu=(location.pathname.match(/(checklist-[a-z0-9-]+)/)||[,'checklist'])[1];
 var titulo=(typeof CFG!=='undefined'&&CFG&&CFG.titulo)||document.title||menu;
 var d=new Date(),dia=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
-var SK='grades-'+menu+'-'+dia,SK2='soltas-'+menu+'-'+dia;
-var SK3='pecasgrade-'+menu,pg={};try{pg=JSON.parse(localStorage.getItem(SK3)||'{}')||{};}catch(e){}
-var gr={},so={};try{gr=JSON.parse(localStorage.getItem(SK)||'{}')||{};}catch(e){}try{so=JSON.parse(localStorage.getItem(SK2)||'{}')||{};}catch(e){}
-function save(){try{localStorage.setItem(SK,JSON.stringify(gr));localStorage.setItem(SK2,JSON.stringify(so));localStorage.setItem(SK3,JSON.stringify(pg));}catch(e){}}
+var KG='c2g-'+menu+'-'+dia,KP='c2p-'+menu+'-'+dia,KQ='c2q-'+menu;
+function ld(k,def){try{var v=JSON.parse(localStorage.getItem(k));return v==null?def:v;}catch(e){return def;}}
+var gr=ld(KG,{}),so=ld(KP,{}),pg=ld(KQ,'');
+function save(){try{localStorage.setItem(KG,JSON.stringify(gr));localStorage.setItem(KP,JSON.stringify(so));localStorage.setItem(KQ,JSON.stringify(pg));}catch(e){}}
+function ent(v){return v!==undefined&&v!==null&&v!=='';}
+function num(v){var n=parseInt(v,10);return isNaN(n)||n<0?0:n;}
+function tot(i){return num(gr[i])*num(pg)+num(so[i]);}
 function pouco(g,p){return (g||0)<=2&&(p||0)<6;}
-function total(g,p,q){return (g||0)*(q||0)+(p||0);}
-function txt(g,p,q){g=g||0;p=p||0;q=q||0;var t=total(g,p,q),b=g&&p?g+' grade(s) + '+p+' solta(s)':(p?p+' peça(s) solta(s)':g+' grade(s)');return (q&&t)?t+' peças ('+b+')':b;}
+function txt(g,p,q){g=g||0;p=p||0;q=q||0;var t=g*q+p,b=g&&p?g+' grade(s) + '+p+' solta(s)':(p?p+' peça(s) solta(s)':g+' grade(s)');return (q&&t)?t+' peças ('+b+')':b;}
 
 var css=document.createElement('style');
-css.textContent='.gr{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;margin:8px 0 2px;padding:8px;border-radius:12px;background:rgba(0,0,0,.72);font:700 13px system-ui,sans-serif;color:#fff}'+
-'.gr button{width:44px;height:44px;border-radius:12px;border:0;background:#d4af37;color:#111;font:800 24px system-ui;cursor:pointer}'+
-'.gr .ct{display:flex;align-items:center;gap:6px}.gr small{display:block;text-align:center;font-size:11px;letter-spacing:.5px;opacity:.85;margin-bottom:2px}.gr input{width:70px;height:44px;text-align:center;font:800 24px system-ui;color:#fff;background:rgba(255,255,255,.12);border:0;border-radius:10px;-moz-appearance:textfield}.gr input::-webkit-outer-spin-button,.gr input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.gr.zero input{color:#ff6b6b}.gr.baixo input{color:#ffb020}'+
-'.gr span{font-size:12px;opacity:.9}'+
+css.textContent='.tabs,.bar,.cnt,.btns,.clr,.st,.sum,.mini,#limpar,#limpar2,#vazio,.empty{display:none!important}.card.hide{display:block!important}'+
+'.card.ok,.card.no{border-color:transparent!important}.card.c-ok{border-color:#1fa34a!important}.card.c-no{border-color:#d93025!important}'+
+'#hs-top{margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;font:700 14px system-ui,sans-serif;color:#111}'+
+'#hs-top label{display:flex;align-items:center;gap:6px}#hs-top input{width:64px;height:40px;text-align:center;font:800 20px system-ui;border:2px solid #d4af37;border-radius:10px;background:#fff;color:#111}'+
+'#hs-tg b{font-size:20px;color:#12783a}'+
+'.gr{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;background:#faf8f2;font:700 12px system-ui,sans-serif;color:#555}'+
+'.gr label{display:block;text-align:center}.gr small{display:block;font-size:11px;letter-spacing:.5px;margin-bottom:3px}'+
+'.gr input{width:100%;height:50px;text-align:center;font:800 24px system-ui;color:#111;background:#fff;border:2px solid #d8d5cd;border-radius:12px;-webkit-appearance:none;appearance:none}.gr input:focus{outline:none;border-color:#d4af37}'+
+'.gr .tt{grid-column:1/-1;text-align:center;font-size:15px;color:#111;min-height:20px}.gr .tt b{font-size:20px}.gr .tt.aviso{color:#b3261e;font-size:12px}'+
 '#hs-fin{position:sticky;bottom:10px;z-index:30;display:block;width:calc(100% - 24px);max-width:660px;margin:16px auto;padding:16px;border:0;border-radius:14px;background:#d4af37;color:#111;font:800 17px system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.5);cursor:pointer}'+
 '#hs-fin.conf{background:#1fa34a;color:#fff}'+
 '#hs-msg{max-width:660px;margin:6px auto;padding:10px 14px;border-radius:10px;font:600 14px system-ui,sans-serif;color:#fff;display:none}'+
@@ -46,26 +53,34 @@ function nome(c){var e=c.querySelector('.sw b')||c.querySelector('.ph .n')||c.qu
 function thumb(c){var i=c.querySelector('img');if(i&&i.src)return{src:i.src};var s=c.querySelector('.sw i');if(s)return{cor:getComputedStyle(s).backgroundColor};return null;}
 var nomes=cards.map(nome);
 
-function setV(i,k,v){v=parseInt(v,10);if(isNaN(v))v=0;v=Math.max(0,Math.min(9999,v));(k==='g'?gr:(k==='q'?pg:so))[i]=v;save();var el=cards[i].querySelector('.gr');if(el)pintaGr(el,i);}
-function pintaGr(el,i){var g=gr[i]||0,p=so[i]||0,q=pg[i]||0;
- var iq=el.querySelector('.pq input');if(document.activeElement!==iq)iq.value=q;
- var ig=el.querySelector('.gg input'),ip=el.querySelector('.pp input');
- if(document.activeElement!==ig)ig.value=g;if(document.activeElement!==ip)ip.value=p;
- el.classList.toggle('zero',!g&&!p);el.classList.toggle('baixo',(g>0||p>0)&&pouco(g,p));
- el.querySelector('span').textContent=(!g&&!p)?'informe grades e/ou peças soltas':((pouco(g,p)?'⚠ pouco: avisar para trazer · ':'')+(q?'TOTAL: '+total(g,p,q)+' peças':txt(g,p,q)));}
-function grupo(cls,rot){return '<div class="'+cls+'"><small>'+rot+'</small><div class="ct"><button type="button">−</button><input type="number" inputmode="numeric" min="0" value="0"><button type="button">+</button></div></div>';}
-function sync(i){var c=cards[i],ok=c.classList.contains('ok'),el=c.querySelector('.gr');
- if(ok&&!el){el=document.createElement('div');el.className='gr';
-  el.innerHTML=grupo('gg','GRADES')+grupo('pq','PEÇAS POR GRADE')+grupo('pp','PEÇAS SOLTAS')+'<span></span>';
-  [['.gg','g'],['.pq','q'],['.pp','p']].forEach(function(x){var k=x[1],bs=el.querySelectorAll(x[0]+' button'),inp=el.querySelector(x[0]+' input'),M=(k==='g'?gr:(k==='q'?pg:so));
-   bs[0].onclick=function(e){e.stopPropagation();setV(i,k,(M[i]||0)-1);};
-   bs[1].onclick=function(e){e.stopPropagation();setV(i,k,(M[i]||0)+1);};
-   inp.onclick=function(e){e.stopPropagation();inp.select();};
-   inp.oninput=function(){setV(i,k,inp.value);};
-   inp.onblur=function(){inp.value=M[i]||0;};});
-  c.appendChild(el);pintaGr(el,i);}
- else if(!ok&&el){el.remove();delete gr[i];delete so[i];save();}}
-cards.forEach(function(c,i){sync(i);new MutationObserver(function(){sync(i);}).observe(c,{attributes:true,attributeFilter:['class']});});
+/* barra de cima: peças por grade (uma vez) + total geral */
+var top=document.createElement('div');top.id='hs-top';
+top.innerHTML='<label>Cada grade tem <input id="hs-q" type="tel" inputmode="numeric" placeholder="?"> peças</label><div id="hs-tg">Total: <b>0</b> peças</div>';
+var hd=document.querySelector('header');(hd||document.body).appendChild(top);if(!hd)document.body.insertBefore(top,document.body.firstChild);
+var qi=top.querySelector('input');qi.value=pg;
+qi.oninput=function(){pg=qi.value.replace(/\D/g,'');save();pintaTudo();};
+
+function pintaCard(i){var c=cards[i],el=c.querySelector('.gr');if(!el)return;
+ var eg=ent(gr[i]),ep=ent(so[i]),t=tot(i),tt=el.querySelector('.tt');
+ c.classList.toggle('c-ok',(eg||ep)&&t>0);c.classList.toggle('c-no',(eg||ep)&&t===0);
+ tt.className='tt';
+ if(!eg&&!ep){tt.textContent='';}
+ else if(num(gr[i])>0&&!num(pg)){tt.className='tt aviso';tt.textContent='Informe lá em cima quantas peças tem cada grade';}
+ else tt.innerHTML='TOTAL: <b>'+t+'</b> peças';}
+function pintaTudo(){var s=0;cards.forEach(function(c,i){pintaCard(i);s+=tot(i);});top.querySelector('#hs-tg b').textContent=s;}
+function campo(rot){return '<label><small>'+rot+'</small><input type="tel" inputmode="numeric" placeholder="0"></label>';}
+cards.forEach(function(c,i){
+ c.classList.remove('ok','no','hide');
+ var el=document.createElement('div');el.className='gr';
+ el.innerHTML=campo('GRADES')+campo('SOLTAS')+'<div class="tt"></div>';
+ var ins=el.querySelectorAll('input');
+ ins[0].value=ent(gr[i])?gr[i]:'';ins[1].value=ent(so[i])?so[i]:'';
+ ins[0].oninput=function(){var v=ins[0].value.replace(/\D/g,'');if(v==='')delete gr[i];else gr[i]=v;save();pintaTudo();};
+ ins[1].oninput=function(){var v=ins[1].value.replace(/\D/g,'');if(v==='')delete so[i];else so[i]=v;save();pintaTudo();};
+ [].forEach.call(ins,function(x){x.onfocus=function(){x.select();};});
+ el.onclick=function(e){e.stopPropagation();};
+ c.appendChild(el);});
+pintaTudo();
 
 var msg=document.createElement('div');msg.id='hs-msg';
 var bt=document.createElement('button');bt.id='hs-fin';bt.type='button';bt.textContent='Finalizar contagem';
@@ -75,17 +90,18 @@ main.parentNode.insertBefore(msg,main.nextSibling);msg.after(bt);bt.after(his);d
 function aviso(t,cor){msg.style.display='block';msg.style.background=cor||'#333';msg.textContent=t;}
 function zoom(src){z.querySelector('img').src=src;z.classList.add('on');}
 
-function coleta(){var it=[];cards.forEach(function(c,i){var ok=c.classList.contains('ok'),no=c.classList.contains('no');
- if(ok)it.push({n:nomes[i],s:'ok',g:gr[i]||0,p:so[i]||0,q:pg[i]||0,t:total(gr[i],so[i],pg[i])});else if(no)it.push({n:nomes[i],s:'no'});});return it;}
+function coleta(){var it=[];cards.forEach(function(c,i){if(!ent(gr[i])&&!ent(so[i]))return;var t=tot(i);
+ if(t>0)it.push({n:nomes[i],s:'ok',g:num(gr[i]),p:num(so[i]),q:num(pg),t:t});else it.push({n:nomes[i],s:'no'});});return it;}
 
+function tot0(){return coleta().reduce(function(a,x){return a+(x.t||0);},0);}
 var tmr;function rb(){bt.classList.remove('conf');bt.textContent='Finalizar contagem';delete bt.dataset.c;}
 bt.onclick=function(){
  var it=coleta();
- if(!it.length){aviso('Marque TENHO ou NÃO TENHO em algum item antes de finalizar.','#a33');return;}
+ if(!it.length){aviso('Preencha as quantidades em algum item antes de finalizar.','#a33');return;}
  var tot=it.reduce(function(a,x){return a+(x.t||0);},0);
- var sem=it.filter(function(x){return x.s==='ok'&&!x.g&&!x.p;}).length;
+ var sem=it.filter(function(x){return x.s==='ok'&&x.g&&!x.q;}).length;
  if(!bt.dataset.c){bt.dataset.c=1;bt.classList.add('conf');
-  bt.textContent=sem?('Faltam grades/peças em '+sem+' item(ns). Toque de novo para finalizar assim'):'Toque de novo para confirmar';
+  bt.textContent=sem?('Falta informar peças por grade em '+sem+' item(ns). Toque de novo para finalizar assim'):'Total '+tot0()+' peças. Toque de novo para confirmar';
   clearTimeout(tmr);tmr=setTimeout(rb,5000);return;}
  rb();bt.disabled=true;bt.textContent='Salvando…';
  var al=it.filter(function(x){return x.s==='ok'&&pouco(x.g,x.p);}).length;
