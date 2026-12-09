@@ -208,6 +208,7 @@ function mostrarOcup(){
 }
 var LQ = "", LQN = "", LJ = null, ULTH = "";
 var AGU = null, AGU_T = 0;
+function etqBtn(ped){ return '<a class="btn c-etiqueta" onclick="event.stopPropagation()" style="display:block;text-align:center;text-decoration:none;margin:8px 0 0" target="_blank" rel="noopener" href="' + API.replace("separacao-site","separacao-etiqueta") + '?p=' + encodeURIComponent(ped) + '&t=' + encodeURIComponent(TOKEN) + '">Imprimir etiqueta dos Correios</a>'; }
 function carregarAgu(){
   if (!TOKEN) return;
   fetch(API.replace("separacao-site","separacao-aviso") + "?a=aguardando&t=" + encodeURIComponent(TOKEN)).then(function(r){ return r.json(); }).then(function(r){
@@ -223,7 +224,7 @@ function blocoAgu(){
   if (!l.length) return "";
   var h = '<details class="acomp"' + ((q || n) ? ' open' : '') + ' style="margin-top:18px"><summary style="font-size:20px;font-weight:700;cursor:pointer;padding:10px 0">✅ Aguardando postagem (' + l.length + ')</summary><div class="dica" style="margin:0 0 8px">Estes já foram separados. Não separe de novo. Falta só postar.</div>';
   l.forEach(function(x){
-    h += '<div data-p="' + esc(x.pedido) + '" style="background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:16px"><b>#' + esc(x.pedido) + '</b> ' + esc(x.cliente || "") + '<div style="font-size:14px;color:#166534;font-weight:700">' + (x.manual ? 'Confirmado' : 'Separado') + (x.por ? ' por ' + esc(x.por) : '') + (x.quando ? ' ' + esc(x.quando) : '') + (x.dias >= 1 ? ' · parado há ' + x.dias + ' dia' + (x.dias === 1 ? '' : 's') : '') + '</div></div>';
+    h += '<div data-p="' + esc(x.pedido) + '" style="background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:16px"><b>#' + esc(x.pedido) + '</b> ' + esc(x.cliente || "") + '<div style="font-size:14px;color:#166534;font-weight:700">' + (x.manual ? 'Confirmado' : 'Separado') + (x.por ? ' por ' + esc(x.por) : '') + (x.quando ? ' ' + esc(x.quando) : '') + (x.dias >= 1 ? ' · parado há ' + x.dias + ' dia' + (x.dias === 1 ? '' : 's') : '') + '</div>' + etqBtn(x.pedido) + '</div>';
   });
   return h + '</details>';
 }
@@ -262,13 +263,13 @@ function pintarLista(j){
     ((j.acompanhamento || [])).forEach(function(r){
       if (jaV[String(r.pedido)]) return; if (n2 && String(r.pedido).indexOf(n2) < 0) return; if (q2 && semAcento(r.cliente || "").indexOf(q2) < 0) return;
       var g = SIT.filter(function(a){ return a[0] === r.situacao; })[0] || ["", r.situacao || "", "#555"];
-      jaV[String(r.pedido)] = 1; ou.push({ pedido: r.pedido, cliente: r.cliente, onde: g[1], cor: g[2], extra: (r.pago ? 'pago ' + r.pago : '') + (r.codigo ? ' · ' + r.codigo : '') });
+      jaV[String(r.pedido)] = 1; ou.push({ pedido: r.pedido, cliente: r.cliente, onde: g[1], cor: g[2], extra: (r.pago ? 'pago ' + r.pago : '') + (r.codigo ? ' · ' + r.codigo : ''), etq: !!(r.codigo && (r.situacao === 'nao_postado' || r.situacao === 'etiqueta_expirada' || r.situacao === 'etiqueta_recente')) });
     });
     (AGU || []).forEach(function(x){
       if (jaV[String(x.pedido)]) return; if (n2 && String(x.pedido).indexOf(n2) < 0) return; if (q2 && semAcento(x.cliente || "").indexOf(q2) < 0) return;
-      jaV[String(x.pedido)] = 1; ou.push({ pedido: x.pedido, cliente: x.cliente, onde: 'Já separado, aguardando postagem', cor: '#166534', extra: (x.por ? 'separado por ' + x.por : '') + (x.quando ? ' ' + x.quando : '') });
+      jaV[String(x.pedido)] = 1; ou.push({ pedido: x.pedido, cliente: x.cliente, onde: 'Já separado, aguardando postagem', cor: '#166534', extra: (x.por ? 'separado por ' + x.por : '') + (x.quando ? ' ' + x.quando : ''), etq: true });
     });
-    if (ou.length) { h += faixa('Também encontrado em outro setor (' + ou.length + ')', '#475569'); ou.forEach(function(r){ h += '<div data-p="' + esc(r.pedido) + '" style="background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:16px"><b>#' + esc(r.pedido) + '</b> ' + esc(r.cliente || "") + '<div style="font-size:15px;color:' + r.cor + ';font-weight:700">Onde está: ' + esc(r.onde) + '</div><div style="font-size:14px;color:#666">' + esc(r.extra) + '</div></div>'; }); }
+    if (ou.length) { h += faixa('Também encontrado em outro setor (' + ou.length + ')', '#475569'); ou.forEach(function(r){ h += '<div data-p="' + esc(r.pedido) + '" style="background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:16px"><b>#' + esc(r.pedido) + '</b> ' + esc(r.cliente || "") + '<div style="font-size:15px;color:' + r.cor + ';font-weight:700">Onde está: ' + esc(r.onde) + '</div><div style="font-size:14px;color:#666">' + esc(r.extra) + '</div>' + (r.etq ? etqBtn(r.pedido) : '') + '</div>'; }); }
     if (ou.length && !pen.length) h = h.replace('Nenhum pedido encontrado nesta lista.', 'Nada para separar com essa busca. Veja abaixo onde o pedido está.');
     if (!ou.length && !pen.length && !top.length && !atr.length && !fal.length && !con.length) h = h.replace('Nenhum pedido encontrado nesta lista.', 'Nenhum pedido encontrado em nenhum setor.');
   }
@@ -343,13 +344,13 @@ function pintarAcomp(){
   } else if (SUBA === "__agu") {
     h += '<h2 style="margin-top:8px">Aguardando postagem (' + (AGU || []).length + ')</h2><div class="dica" style="margin:0 0 8px">Estes já foram separados. Não separe de novo. Falta só postar.</div>';
     (AGU || []).forEach(function(x){
-      h += '<div data-p="' + esc(x.pedido) + '" style="background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:16px"><b>#' + esc(x.pedido) + '</b> ' + esc(x.cliente || "") + '<div style="font-size:14px;color:#166534;font-weight:700">' + (x.manual ? 'Confirmado' : 'Separado') + (x.por ? ' por ' + esc(x.por) : '') + (x.quando ? ' ' + esc(x.quando) : '') + (x.dias >= 1 ? ' · parado há ' + x.dias + ' dias' : '') + '</div></div>';
+      h += '<div data-p="' + esc(x.pedido) + '" style="background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:16px"><b>#' + esc(x.pedido) + '</b> ' + esc(x.cliente || "") + '<div style="font-size:14px;color:#166534;font-weight:700">' + (x.manual ? 'Confirmado' : 'Separado') + (x.por ? ' por ' + esc(x.por) : '') + (x.quando ? ' ' + esc(x.quando) : '') + (x.dias >= 1 ? ' · parado há ' + x.dias + ' dias' : '') + '</div>' + etqBtn(x.pedido) + '</div>';
     });
   } else {
     var g = SIT.filter(function(a){ return a[0] === SUBA; })[0] || [SUBA, SUBA, "#555"];
     var x = l.filter(function(r){ return r.situacao === SUBA; });
     h += '<h2 style="margin-top:8px;color:' + g[2] + '">' + esc(g[1]) + ' (' + x.length + ')</h2>';
-    x.forEach(function(r){ h += '<div data-p="' + esc(r.pedido) + '" style="background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:16px"><b>#' + esc(r.pedido) + '</b> ' + esc(r.cliente || "") + '<div style="font-size:14px;color:#666">' + (r.pago ? 'pago ' + esc(r.pago) : '') + (r.codigo ? ' · ' + esc(r.codigo) : '') + '</div></div>'; });
+    x.forEach(function(r){ h += '<div data-p="' + esc(r.pedido) + '" style="background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:16px"><b>#' + esc(r.pedido) + '</b> ' + esc(r.cliente || "") + '<div style="font-size:14px;color:#666">' + (r.pago ? 'pago ' + esc(r.pago) : '') + (r.codigo ? ' · ' + esc(r.codigo) : '') + '</div>' + (r.codigo && (r.situacao === 'nao_postado' || r.situacao === 'etiqueta_expirada' || r.situacao === 'etiqueta_recente') ? etqBtn(r.pedido) : '') + '</div>'; });
   }
   h = h.replace('</button>', '</button>' + caixaAcomp(), 1);
   app.innerHTML = h;
@@ -366,7 +367,7 @@ function blocoAcomp(l){
     var x = l.filter(function(r){ return r.situacao === g[0]; });
     if (!x.length) return;
     h += '<h3 style="margin:14px 0 6px;color:' + g[2] + '">' + g[1] + ' (' + x.length + ')</h3>';
-    x.forEach(function(r){ h += '<div data-p="' + esc(r.pedido) + '" style="background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:16px"><b>#' + esc(r.pedido) + '</b> ' + esc(r.cliente || "") + '<div style="font-size:14px;color:#666">' + (r.pago ? 'pago ' + esc(r.pago) : '') + (r.codigo ? ' · ' + esc(r.codigo) : '') + '</div></div>'; });
+    x.forEach(function(r){ h += '<div data-p="' + esc(r.pedido) + '" style="background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:16px"><b>#' + esc(r.pedido) + '</b> ' + esc(r.cliente || "") + '<div style="font-size:14px;color:#666">' + (r.pago ? 'pago ' + esc(r.pago) : '') + (r.codigo ? ' · ' + esc(r.codigo) : '') + '</div>' + (r.codigo && (r.situacao === 'nao_postado' || r.situacao === 'etiqueta_expirada' || r.situacao === 'etiqueta_recente') ? etqBtn(r.pedido) : '') + '</div>'; });
   });
   return h + '</details>';
 }
