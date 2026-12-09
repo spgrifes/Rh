@@ -255,6 +255,23 @@ function pintarLista(j){
   if (!pen.length) h += '<div class="vazio">' + ((LQ.trim() || LQN.trim()) ? 'Nenhum pedido encontrado nesta lista.' : 'Nenhum pedido esperando. Bom trabalho!') + '</div>';
   pen.forEach(function(p){ h += linha(p); });
   if (con.length) { h += faixa('✔ Separados recentes (' + con.length + ')', '#15803d'); con.forEach(function(p){ h += linha(p); }); }
+  /* busca acha o pedido onde ele estiver e diz em qual setor está (09/12/2026) */
+  if (LQ.trim() || LQN.trim()) {
+    var jaV = {}; [].concat(top, atr, fal, pen, con).forEach(function(x){ jaV[String(x.pedido)] = 1; });
+    var q2 = semAcento(LQ).trim(), n2 = LQN.trim(), ou = [];
+    ((j.acompanhamento || [])).forEach(function(r){
+      if (jaV[String(r.pedido)]) return; if (n2 && String(r.pedido).indexOf(n2) < 0) return; if (q2 && semAcento(r.cliente || "").indexOf(q2) < 0) return;
+      var g = SIT.filter(function(a){ return a[0] === r.situacao; })[0] || ["", r.situacao || "", "#555"];
+      jaV[String(r.pedido)] = 1; ou.push({ pedido: r.pedido, cliente: r.cliente, onde: g[1], cor: g[2], extra: (r.pago ? 'pago ' + r.pago : '') + (r.codigo ? ' · ' + r.codigo : '') });
+    });
+    (AGU || []).forEach(function(x){
+      if (jaV[String(x.pedido)]) return; if (n2 && String(x.pedido).indexOf(n2) < 0) return; if (q2 && semAcento(x.cliente || "").indexOf(q2) < 0) return;
+      jaV[String(x.pedido)] = 1; ou.push({ pedido: x.pedido, cliente: x.cliente, onde: 'Já separado, aguardando postagem', cor: '#166534', extra: (x.por ? 'separado por ' + x.por : '') + (x.quando ? ' ' + x.quando : '') });
+    });
+    if (ou.length) { h += faixa('Também encontrado em outro setor (' + ou.length + ')', '#475569'); ou.forEach(function(r){ h += '<div data-p="' + esc(r.pedido) + '" style="background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:16px"><b>#' + esc(r.pedido) + '</b> ' + esc(r.cliente || "") + '<div style="font-size:15px;color:' + r.cor + ';font-weight:700">Onde está: ' + esc(r.onde) + '</div><div style="font-size:14px;color:#666">' + esc(r.extra) + '</div></div>'; }); }
+    if (ou.length && !pen.length) h = h.replace('Nenhum pedido encontrado nesta lista.', 'Nada para separar com essa busca. Veja abaixo onde o pedido está.');
+    if (!ou.length && !pen.length && !top.length && !atr.length && !fal.length && !con.length) h = h.replace('Nenhum pedido encontrado nesta lista.', 'Nenhum pedido encontrado em nenhum setor.');
+  }
   if (h === ULTH && app.firstElementChild && app.firstElementChild.classList.contains("barra") && !foco) return;
   ULTH = h;
   pintarApp(h);
