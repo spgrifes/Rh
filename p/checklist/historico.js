@@ -156,6 +156,12 @@ if(ver){
  bn.textContent='● AO VIVO · só para ver · atualiza sozinho';top.parentNode.insertBefore(bn,top);
  var tick=function(){puxa(function(row){if(row){aplica(row);var t=new Date(row.atualizado);bn.textContent='● AO VIVO · última digitação às '+('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2)+':'+('0'+t.getSeconds()).slice(-2);}else bn.textContent='● AO VIVO · ninguém digitou nada hoje ainda';});};
  tick();setInterval(tick,4000);
-}else if(!Object.keys(gr).length&&!Object.keys(so).length){puxa(function(row){if(row&&row.itens&&(Object.keys(row.itens.g||{}).length||Object.keys(row.itens.p||{}).length)){aplica(row);save();}});}
+}else{puxa(function(row){if(!row||!row.itens)return;var KS='c2s-'+menu+'-'+dia,jaV=false;try{jaV=localStorage.getItem(KS)==='1';}catch(e){}
+ var G=row.itens.g||{},P=row.itens.p||{},mud=false;
+ if(!Object.keys(gr).length&&!Object.keys(so).length){if(Object.keys(G).length||Object.keys(P).length){aplica(row);save();}}
+ else if(!jaV){Object.keys(G).forEach(function(k){if(!(k in gr)){gr[k]=G[k];mud=true;}});Object.keys(P).forEach(function(k){if(!(k in so)){so[k]=P[k];mud=true;}});
+  if(!pg&&row.q){pg=row.q;mud=true;}
+  if(mud){cards.forEach(function(c,i){var n=c._ins;if(!n)return;n[0].value=ent(gr[i])?gr[i]:'';n[1].value=ent(so[i])?so[i]:'';});qi.value=pg;pintaTudo();save();}}
+ try{localStorage.setItem(KS,'1');}catch(e){}});}
 carrega();
 })();
