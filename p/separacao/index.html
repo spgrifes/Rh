@@ -126,6 +126,16 @@ function ler(k){ try{ return localStorage.getItem(k) || ""; }catch(e){ return ""
 function limpar(){ try{ localStorage.removeItem("sep_token"); localStorage.removeItem("sep_nome"); }catch(e){} }
 function esc(t){ return String(t == null ? "" : t).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
 
+/* ---------- confirmação em TODA ação (09/12/2026, Fábio): ninguém registra nada sem apertar CONFIRMAR ---------- */
+function conf(msg, fn, rotulo){
+  var ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.6);z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px";
+  ov.innerHTML = '<div role="dialog" aria-modal="true" style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.4)"><div style="font-size:13px;font-weight:700;color:#b45309;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px">Confirme para registrar</div><div style="font-size:19px;line-height:1.35;color:#111;margin-bottom:6px">' + esc(msg) + '</div><div style="font-size:14px;color:#555;margin-bottom:16px">Será registrado em nome de <b>' + esc(NOME || "você") + '</b>.</div><button type="button" id="cf_ok" style="display:block;width:100%;padding:16px;border:0;border-radius:12px;background:#15803d;color:#fff;font-size:19px;font-weight:700;margin-bottom:10px;cursor:pointer">' + esc(rotulo || "Confirmar") + '</button><button type="button" id="cf_no" style="display:block;width:100%;padding:14px;border:2px solid #ccc;border-radius:12px;background:#fff;color:#333;font-size:17px;font-weight:600;cursor:pointer">Cancelar</button></div>';
+  document.body.appendChild(ov);
+  var fecha = function(){ if (ov.parentNode) ov.parentNode.removeChild(ov); };
+  ov.querySelector("#cf_no").onclick = fecha;
+  ov.querySelector("#cf_ok").onclick = function(){ this.disabled = true; fecha(); try { fn(); } catch(e){ console.error(e); } };
+}
 function chamar(acao, corpo, form){
   var opts = { method: "POST", headers: {} };
   if (TOKEN) opts.headers["Authorization"] = "Bearer " + TOKEN;
@@ -141,7 +151,7 @@ function chamar(acao, corpo, form){
 }
 
 function sairLogin(){ limpar(); try{ localStorage.removeItem("ret_lista"); }catch(e){} if (RET_AUTO) { clearInterval(RET_AUTO); RET_AUTO = null; } TOKEN = ""; NOME = ""; telaLogin(); }
-document.getElementById("sair").onclick = function(){ if (confirm("Sair?")) sairLogin(); };
+document.getElementById("sair").onclick = function(){ conf("Sair do Play?", sairLogin, "Sim, sair"); };
 
 document.addEventListener("click", function(ev){ var h = ev.target.closest && ev.target.closest("#home"); if (h && TOKEN) { if (PEDIDO || VISAO || document.getElementById("avolta") || !document.getElementById("bacomp")) { VISAO = ""; telaLista(); } else { window.scrollTo(0, 0); telaLista(); } } });
 function cabecalho(){
@@ -279,7 +289,7 @@ function pintarLista(j){
   var ba = document.getElementById("bacomp"); if (ba) ba.onclick = function(){ telaAcomp(""); };
   var dt = app.querySelector("details.atr"); if (dt) dt.addEventListener("toggle", function(){ if (!LQ.trim() && !LQN.trim()) window.ATR_AB = dt.open; });
   document.getElementById("at").onclick = function(){ this.textContent = "Atualizando..."; telaLista(); };
-  document.getElementById("rt").onclick = telaRetirada;
+  document.getElementById("rt").onclick = function(){ conf("Abrir a tela ENVIA PRA LOJA? Ali você marca pedidos como prontos para despachar.", telaRetirada, "Sim, abrir"); };
   var lq = document.getElementById("lq"), lqn = document.getElementById("lqn");
   var acha = function(k){ if (k === "n") { LQN = lqn.value.replace(/\D/g, ""); LQ = ""; } else { LQ = lq.value; LQN = ""; } if (document.activeElement) document.activeElement.blur(); pintarLista(LJ); };
   lqn.oninput = function(){ var v = lqn.value.replace(/\D/g, ""); if (lqn.value !== v) lqn.value = v; if (!v && LQN) acha("n"); };
@@ -289,10 +299,10 @@ function pintarLista(j){
   Array.prototype.forEach.call(app.querySelectorAll("[data-lupa]"), function(b){ b.onclick = function(){ acha(b.getAttribute("data-lupa")); }; });
   if (foco) { var fe = document.getElementById(foco); fe.focus(); try { fe.setSelectionRange(pos, pos); } catch(e){} }
   Array.prototype.forEach.call(app.querySelectorAll("[data-p]"), function(el){ el.onclick = function(){ telaPedido(el.getAttribute("data-p")); }; });
-  Array.prototype.forEach.call(app.querySelectorAll("[data-mot]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); var ped = el.getAttribute("data-mot"); if (!confirm("Confirmar que o motoboy retirou o pedido #" + ped + "?")) return; el.disabled = true; el.textContent = "Salvando..."; chamar("motoboy_retirou", { pedido: ped }).then(function(r){ if (r && r.ok) { guardar("sep_lista",""); ULT = ""; ULTH = ""; telaLista(); } else { el.disabled = false; el.textContent = "Motoboy retirou"; alert((r && r.erro) || "Não deu certo. Tente de novo."); } }); }; });
-  Array.prototype.forEach.call(app.querySelectorAll("[data-exp]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); var ped = el.getAttribute("data-exp"); if (!confirm("Marcar o pedido #" + ped + " como PRONTO PARA DESPACHAR?")) return; el.disabled = true; el.textContent = "Salvando..."; chamarR("pronto", { pedido: ped }).then(function(r){ if (r && r.ok) { guardar("sep_lista",""); ULT = ""; ULTH = ""; telaLista(); } else { el.disabled = false; el.textContent = "Pronto para despachar"; alert((r && r.erro) || "Não deu certo. Tente de novo."); } }); }; });
-  Array.prototype.forEach.call(app.querySelectorAll("[data-ja]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); if (!confirm("Confirmar que este pedido já está separado e com a etiqueta colada?")) return; el.disabled = true; el.textContent = "Salvando..."; chamar("ja_separado", { pedido: el.getAttribute("data-ja") }).then(function(j){ if (j && j.ok) { guardar("sep_lista",""); ULT = ""; ULTH = ""; telaLista(); } else { el.disabled = false; el.textContent = "Já está separado e etiquetado"; alert((j && j.erro) || "Não consegui salvar. Tente de novo."); } }); }; });
-  Array.prototype.forEach.call(app.querySelectorAll("[data-des]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); if (!confirm("Desfazer a confirmação deste pedido?")) return; el.disabled = true; chamar("desfazer_ja_separado", { pedido: el.getAttribute("data-des") }).then(function(){ guardar("sep_lista",""); telaLista(); }); }; });
+  Array.prototype.forEach.call(app.querySelectorAll("[data-mot]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); var ped = el.getAttribute("data-mot"); conf("Confirmar que o motoboy retirou o pedido #" + ped + "?", function(){ el.disabled = true; el.textContent = "Salvando..."; chamar("motoboy_retirou", { pedido: ped }).then(function(r){ if (r && r.ok) { guardar("sep_lista",""); ULT = ""; ULTH = ""; telaLista(); } else { el.disabled = false; el.textContent = "Motoboy retirou"; alert((r && r.erro) || "Não deu certo. Tente de novo."); } }); }); }; });
+  Array.prototype.forEach.call(app.querySelectorAll("[data-exp]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); var ped = el.getAttribute("data-exp"); conf("Marcar o pedido #" + ped + " como PRONTO PARA DESPACHAR?", function(){ el.disabled = true; el.textContent = "Salvando..."; chamarR("pronto", { pedido: ped }).then(function(r){ if (r && r.ok) { guardar("sep_lista",""); ULT = ""; ULTH = ""; telaLista(); } else { el.disabled = false; el.textContent = "Pronto para despachar"; alert((r && r.erro) || "Não deu certo. Tente de novo."); } }); }); }; });
+  Array.prototype.forEach.call(app.querySelectorAll("[data-ja]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); conf("Confirmar que este pedido já está separado e com a etiqueta colada?", function(){ el.disabled = true; el.textContent = "Salvando..."; chamar("ja_separado", { pedido: el.getAttribute("data-ja") }).then(function(j){ if (j && j.ok) { guardar("sep_lista",""); ULT = ""; ULTH = ""; telaLista(); } else { el.disabled = false; el.textContent = "Já está separado e etiquetado"; alert((j && j.erro) || "Não consegui salvar. Tente de novo."); } }); }); }; });
+  Array.prototype.forEach.call(app.querySelectorAll("[data-des]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); conf("Desfazer a confirmação deste pedido?", function(){ el.disabled = true; chamar("desfazer_ja_separado", { pedido: el.getAttribute("data-des") }).then(function(){ guardar("sep_lista",""); telaLista(); }); }); }; });
 }
 var SIT = [["etiqueta_expirada","Etiqueta vencida, nunca postado","#c0392b"],["nao_postado","Etiqueta feita e não postado","#b45309"],["sem_etiqueta","Pago e sem etiqueta","#b45309"],["problema_entrega","Problema na entrega","#c0392b"],["esperando_cliente_agencia","Esperando o cliente na agência","#9b7edc"],["parado","Parado nos Correios","#c0392b"],["retirada_pendente","Retirada ou excursão paga: falta marcar Pronto para despachar","#b45309"],["aguardando_retirada_loja","Disponível para retirada (na lista da loja)","#2e8b57"],["retirada_antiga","Retirada antiga, de antes do Play: conferir se já entregou","#6b7280"],["retirada_recente","Retirada (recente)","#2e8b57"],["pago_recente","Pago há menos de 1 dia","#555"],["etiqueta_recente","Etiqueta feita (recente)","#555"],["em_transito","A caminho do cliente","#2e7bd6"],["rastreio_externo","Código de outro contrato: conferir no site dos Correios","#9b7edc"],["entregue","Entregue","#2e8b57"],["concluido","Concluído no site","#2e8b57"]];
 
@@ -479,7 +489,7 @@ function avisoRepetido(pedido, j, ja, abrir){
   app.innerHTML = '<button class="voltar" id="v">← Voltar</button><div class="repetido"><div class="rep-t">⛔ ' + tit + '</div><div class="rep-n">#' + esc(pedido) + ' · ' + esc(j.cliente || "") + '</div><div class="rep-x">' + txt + '</div></div>' + ((j.tem_etiqueta && !j.retirada && ja.tipo !== "postado") ? '<a class="btn c-etiqueta" style="display:block;text-align:center;text-decoration:none;margin:0 0 10px" target="_blank" rel="noopener" href="' + API.replace("separacao-site","separacao-etiqueta") + '?p=' + encodeURIComponent(pedido) + '&t=' + encodeURIComponent(TOKEN) + '">Imprimir etiqueta dos Correios</a>' : '') + '<button class="btn" id="rv" style="background:#c0392b;color:#fff">Voltar para a lista</button><button class="btn" id="ra" style="background:#fff;color:#7a1710;border:2px solid #c0392b;font-size:15px">Abrir mesmo assim</button>';
   document.getElementById("v").onclick = telaLista;
   document.getElementById("rv").onclick = telaLista;
-  document.getElementById("ra").onclick = function(){ if (confirm("Tem certeza? Este pedido já foi separado. Só abra se precisar imprimir a etiqueta ou corrigir algo.")) abrir(); };
+  document.getElementById("ra").onclick = function(){ conf("Este pedido já foi separado. Só abra se precisar imprimir a etiqueta ou corrigir algo. Abrir mesmo assim?", abrir); };
 }
 function desenhar(j){
   var fechado = (j.status === "enviado");
@@ -531,16 +541,16 @@ function desenhar(j){
       }).catch(function(){});
   })(j.pedido);
   var df = document.getElementById("desf");
-  if (df) df.onclick = function(){ if (!confirm("Desfazer a confirmação deste pedido?")) return; df.disabled = true; chamar("desfazer_ja_separado", { pedido: j.pedido }).then(function(){ guardar("sep_lista",""); telaLista(); }); };
+  if (df) df.onclick = function(){ conf("Desfazer a confirmação deste pedido?", function(){ df.disabled = true; chamar("desfazer_ja_separado", { pedido: j.pedido }).then(function(){ guardar("sep_lista",""); telaLista(); }); }); };
   ITENS.then(function(x){ (x.itens || []).forEach(function(it, n){ var el = app.querySelector('.ft[data-n="' + n + '"]'); if (el && it.foto) el.innerHTML = '<img src="' + esc(it.foto) + '" alt="" style="width:100%;height:100%;object-fit:contain">'; }); }).catch(function(){});
-  Array.prototype.forEach.call(app.querySelectorAll("[data-d]"), function(b){ b.onclick = function(){ if (!confirm("Apagar esta foto?")) return; chamar("apagar_foto", { id: Number(b.getAttribute("data-d")) }).then(function(){ telaPedido(j.pedido); }); }; });
+  Array.prototype.forEach.call(app.querySelectorAll("[data-d]"), function(b){ b.onclick = function(){ conf("Apagar esta foto?", function(){ chamar("apagar_foto", { id: Number(b.getAttribute("data-d")) }).then(function(){ telaPedido(j.pedido); }); }); }; });
   if (!fechado) {
     document.getElementById("add").onclick = function(){ document.getElementById("arq").click(); };
-    document.getElementById("arq").onchange = function(ev){ enviarFotos(j.pedido, ev.target.files); };
+    document.getElementById("arq").onchange = function(ev){ var inp = ev.target, fs = Array.prototype.slice.call(inp.files || []); if (!fs.length) return; inp.value = ""; conf("Confirmar o envio de " + fs.length + " foto" + (fs.length > 1 ? "s" : "") + " do pedido #" + j.pedido + "?", function(){ enviarFotos(j.pedido, fs); }, "Sim, enviar"); };
     var fim = document.getElementById("fim");
-    if (fim) fim.onclick = function(){ if (j.status === "faltou") chamar("faltou", { pedido: j.pedido, desfazer: true }).then(function(){ terminar(j.pedido); }); else terminar(j.pedido); };
+    if (fim) fim.onclick = function(){ conf("Confirmar que você TERMINOU de separar o pedido #" + j.pedido + " e que as fotos estão enviadas?", function(){ if (j.status === "faltou") chamar("faltou", { pedido: j.pedido, desfazer: true }).then(function(){ terminar(j.pedido); }); else terminar(j.pedido); }, "Sim, terminei"); };
     var fl = document.getElementById("falta");
-    if (fl) fl.onclick = function(){ if (!confirm("Marcar que faltou peça neste pedido?")) return; fl.disabled = true; chamar("faltou", { pedido: j.pedido }).then(function(){ guardar("sep_lista",""); telaLista(); }); };
+    if (fl) fl.onclick = function(){ conf("Marcar que faltou peça neste pedido?", function(){ fl.disabled = true; chamar("faltou", { pedido: j.pedido }).then(function(){ guardar("sep_lista",""); telaLista(); }); }); };
   }
 }
 
@@ -702,17 +712,19 @@ function pintarRet(j){
   Array.prototype.forEach.call(app.querySelectorAll("button[data-r]"), function(b){
     b.onclick = function(){
       var acao = b.getAttribute("data-r"), ped = b.getAttribute("data-p");
-      if (acao === "entregue") { tirarFoto(ped, b); return; }
+      if (acao === "entregue") { conf("Confirmar que o pedido " + ped + " foi ENTREGUE ao cliente? Em seguida você tira a foto da entrega.", function(){ tirarFoto(ped, b); }, "Sim, entreguei"); return; }
       if (acao === "recebi" || acao === "desrecebi") {
-        if (acao === "desrecebi" && !confirm("Desfazer o recebi do pedido " + ped + "?")) return;
-        b.disabled = true; b.innerHTML = '<span class="spin"></span>Salvando...';
-        chamarR(acao, { pedido: ped }).then(function(r){ if (!r.ok) alert(r.erro || "Não deu certo. Tente de novo."); carregarRet(false); });
+        conf(acao === "recebi" ? "Confirmar que a loja RECEBEU o pedido " + ped + "?" : "Desfazer o recebi do pedido " + ped + "?", function(){
+          b.disabled = true; b.innerHTML = '<span class="spin"></span>Salvando...';
+          chamarR(acao, { pedido: ped }).then(function(r){ if (!r.ok) alert(r.erro || "Não deu certo. Tente de novo."); carregarRet(false); });
+        }, acao === "recebi" ? "Sim, recebi" : "Sim, desfazer");
         return;
       }
       var msg = acao === "pronto" ? "Marcar o pedido " + ped + " como PRONTO PARA DESPACHAR? A loja vai passar a ver este pedido." : "Voltar o pedido " + ped + " para disponível?";
-      if (!confirm(msg)) return;
-      b.disabled = true; b.innerHTML = '<span class="spin"></span>Atualizando no site...';
-      chamarR(acao, { pedido: ped }).then(function(r){ if (!r.ok) alert(r.erro || "Não deu certo. Tente de novo."); carregarRet(false); });
+      conf(msg, function(){
+        b.disabled = true; b.innerHTML = '<span class="spin"></span>Atualizando no site...';
+        chamarR(acao, { pedido: ped }).then(function(r){ if (!r.ok) alert(r.erro || "Não deu certo. Tente de novo."); carregarRet(false); });
+      });
     };
   });
 }
