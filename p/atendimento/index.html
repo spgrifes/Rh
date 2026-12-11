@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Atendimento SP Grifes</title>
-<meta name="build" content="20261211c">
+<meta name="build" content="20261211d">
 <meta name="theme-color" content="#e10600">
 <link rel="icon" href="../separacao/icone.png"><link rel="apple-touch-icon" href="../separacao/icone.png">
 <style>
@@ -72,6 +72,9 @@ header button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:
 #rpl input,#rpl textarea{width:100%;box-sizing:border-box;border:1px solid #ddd;border-radius:10px;padding:8px;font-size:16px;font-family:inherit;margin-bottom:6px}
 #rpl .bt{display:flex;gap:8px}#rpl .bt button{flex:1;border:0;border-radius:14px;padding:10px;font-size:15px;background:#eee}#rpl .bt .ok{background:#e10600;color:#fff}
 #rpl .vz{padding:12px;color:#777;font-size:14px}
+.m.resumo{align-self:center;max-width:94%;background:#fff3b0;border:2px solid #e0b400;color:#3b2f00;font-size:15px;line-height:1.45}
+.m.resumo b{display:block;margin-bottom:4px;color:#7a5a00}
+.m.resumo button{margin-top:6px;background:#fff;border:1px solid #e0b400;border-radius:12px;padding:5px 10px;font-size:13px;color:#7a5a00}
 </style></head><body>
 <div id="app">
 <header><h1>Atendimento SP Grifes</h1><span class="badge" id="cont" style="display:none">0</span><button id="som" style="display:none">Som: ligado</button><button id="sair" style="display:none">Sair</button></header>
@@ -87,7 +90,7 @@ header button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:
 <div id="gra"><span class="pt"></span><b id="gt">0:00</b><button class="can" id="gcan">Cancelar</button><button class="ok" id="gok">Enviar áudio</button></div>
 </div></div>
 <script>
-var CNOME="tudo bem",RESP=[],RPEDIT=0;
+var RESUMO={tel:"",txt:"",carr:false},CNOME="tudo bem",RESP=[],RPEDIT=0;
 var API2="https://cuiqmczhtcrrxafmzmhh.supabase.co/functions/v1/pv-respostas";
 var API="https://cuiqmczhtcrrxafmzmhh.supabase.co/functions/v1/pv-painel";
 var TOKEN="",NOME="",FILTRO="pendente",TEL="",SOM=true,ULT_PEND=-1,CONV=[],AC=null,RES=null,BUSCA="",TB=null;
@@ -122,15 +125,18 @@ $("cont").style.display=p?"":"none";$("cont").textContent=p;$("c1").textContent=
 if(!TEL)desenhar();else if(TEL)recarregar(true)})}
 $("q").oninput=function(){clearTimeout(TB);TB=setTimeout(buscar,350)};
 $("q").onsearch=function(){buscar()};
-function abrir(t){TEL=t;mostrar("chat");recarregar(false)}
+function abrir(t){TEL=t;mostrar("chat");recarregar(false);pegarResumo(false)}
 var ULT_MSG=0;
 function recarregar(quieto){chamar("mensagens",{tel:TEL}).then(function(j){if(!j.ok)return;var c=j.conversa||{};$("chn").textContent=nomeDe(c);CNOME=c.nome?String(c.nome).trim().split(/\s+/)[0]:"tudo bem";$("chs").textContent="+"+TEL+(c.pedido?" · pedido "+c.pedido:"")+(c.estado==="humano"?" · "+(c.assumido_por||"atendendo"):c.estado==="pendente"?" · esperando pessoa":" · Eva atendendo");
 $("assumir").style.display=c.estado==="humano"?"none":"";$("devolver").style.display=c.estado==="eva"?"none":"";
 $("reab").style.display=j.janela_24h?"none":"block";$("aviso").style.display=(!j.janela_24h||c.motivo)?"block":"none";$("aviso").textContent=!j.janela_24h?"Passaram 24 h desde a última mensagem do cliente: use o botão Reabrir conversa.":("Motivo: "+c.motivo);
 var n=j.mensagens.length,ult=n?j.mensagens[n-1].id:0;if(quieto&&ult===ULT_MSG)return;ULT_MSG=ult;
 var box=$("msgs"),fim=box.scrollHeight-box.scrollTop-box.clientHeight<80;
-box.innerHTML=j.mensagens.map(function(m){return '<div class="m '+m.papel+'">'+(m.midia_url?(/\.(mp3|ogg|m4a|webm|wav)(\?|$)/i.test(m.midia_url)?'<audio controls preload="none" src="'+esc(m.midia_url)+'"></audio>':'<a href="'+esc(m.midia_url)+'" target="_blank"><img src="'+esc(m.midia_url)+'"></a>'):'')+esc(m.texto)+'<small>'+(m.papel==="eva"?"Eva":m.papel==="nota"?"Anotação da Eva":m.papel==="atendente"?esc(m.autor||"Equipe"):"Cliente")+" · "+fmt(m.criado_em)+'</small></div>'}).join("");
+box.innerHTML=j.mensagens.map(function(m){return '<div class="m '+m.papel+'">'+(m.midia_url?(/\.(mp3|ogg|m4a|webm|wav)(\?|$)/i.test(m.midia_url)?'<audio controls preload="none" src="'+esc(m.midia_url)+'"></audio>':'<a href="'+esc(m.midia_url)+'" target="_blank"><img src="'+esc(m.midia_url)+'"></a>'):'')+esc(m.texto)+'<small>'+(m.papel==="eva"?"Eva":m.papel==="nota"?"Anotação da Eva":m.papel==="atendente"?esc(m.autor||"Equipe"):"Cliente")+" · "+fmt(m.criado_em)+'</small></div>'}).join("")+cardResumo(n?j.mensagens[n-1].papel:"");
 if(!quieto||fim)box.scrollTop=box.scrollHeight})}
+function cardResumo(ultPapel){if(RESUMO.tel!==TEL||ultPapel==="atendente")return"";
+ return '<div class="m resumo"><b>&#128221; Resumo da Eva para você</b>'+(RESUMO.carr?"A Eva está lendo a conversa e preparando o resumo...":esc(RESUMO.txt||"Sem resumo.").replace(/\n/g,"<br>"))+(RESUMO.carr?"":'<br><button onclick="pegarResumo(true)">Atualizar resumo</button>')+'</div>'}
+function pegarResumo(forcar){var t=TEL;RESUMO={tel:t,txt:RESUMO.tel===t?RESUMO.txt:"",carr:true};recarregar(false);chamar2("resumo",{tel:t,forcar:!!forcar}).then(function(j){if(TEL!==t)return;RESUMO={tel:t,txt:j.ok?j.resumo:"Não consegui preparar o resumo agora.",carr:false};ULT_MSG=0;recarregar(false)})}
 $("voltar").onclick=function(){TEL="";ULT_MSG=0;mostrar("home");atualizar()};
 $("assumir").onclick=function(){var b=$("assumir");b.style.display="none";$("devolver").style.display="";$("chs").textContent="+"+TEL+" · você está atendendo ("+NOME+")";chamar("assumir",{tel:TEL}).then(function(j){if(!j.ok){b.style.display="";$("devolver").style.display="none";alert(j.erro||"Não consegui assumir. Tente de novo.");return}recarregar(true)})};
 $("devolver").onclick=function(){if(!confirm("Devolver a conversa para a Eva?"))return;chamar("devolver",{tel:TEL}).then(function(){TEL="";mostrar("home");atualizar()})};
