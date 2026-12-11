@@ -507,7 +507,7 @@ function linha(p){
   var pr = p.prioridade, ex = pr === "excursao" ? " exc" : pr === "motoboy" ? " mot" : "";
   var tg = pr ? '<span class="prio-tag' + ex + '">' + (pr === "retirada" ? "RETIRADA EM MÃOS · SEPARAR PRIMEIRO" : pr === "motoboy" ? "MOTOBOY · SEPARAR PRIMEIRO" : "EXCURSÃO · SEPARAR PRIMEIRO") + '</span><br>' : '';
   var sepd = (p.despacho && p.separado) ? '<span class="c" style="display:block;font-weight:700;color:#166534">' + (p.prioridade === "retirada" ? 'Já separado. Use o botão Envia pra loja.' : 'Já separado. Falta despachar.') + '</span>' : '';
-  var eb = ((p.separado || ["ok","liberado","enviado"].indexOf(p.status) >= 0)) ? (etqBtn(p.pedido, true) ? '<div style="padding:0 16px 14px">' + etqBtn(p.pedido, true) + '</div>' : "") : "";
+  var eb = (pr !== "retirada" && (p.separado || ["ok","liberado","enviado"].indexOf(p.status) >= 0)) ? (etqBtn(p.pedido, true) ? '<div style="padding:0 16px 14px">' + etqBtn(p.pedido, true) + '</div>' : "") : "";
   var btn = '<button class="pedido' + (pr ? " prio" + ex : "") + '" data-p="' + esc(p.pedido) + '"><div>' + tg + '<b>#' + esc(p.pedido) + '</b><span class="c">' + esc(p.cliente || "") + (p.fotos ? ' · ' + p.fotos + ' foto(s)' : '') + '</span>' + (p.compra ? '<span class="c" style="display:block">Compra em ' + esc(p.compra) + '</span>' : '') + embalou(p) + sepd + prob(p) + oc + '</div><span class="tag ' + esc(p.status) + '">' + esc(ROTULO[p.status] || p.status) + '</span></button>'
   if (p.despacho && p.separado && pr !== "retirada") {
     var tx = p.despacho === "motoboy" ? "Motoboy retirou" : "Pronto para despachar";
