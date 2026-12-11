@@ -53,6 +53,14 @@ header button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:
 .busca input{width:100%;padding:10px 14px;font-size:16px;border:1px solid #ddd;border-radius:20px;background:#fff;font-family:inherit;-webkit-appearance:none}
 .item .ach{color:#0b6b2f;font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .m.nota{align-self:center;background:#fff7e0;color:#7a5a00;font-size:13px;max-width:90%}
+.mic{background:#fff!important;color:#e10600!important;border:1px solid #e10600!important;font-size:20px!important;padding:0 13px!important}
+#gra{display:none;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid #eee;background:#fff4f3;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#gra .pt{width:12px;height:12px;border-radius:50%;background:#e10600;animation:pisca 1s infinite}
+@keyframes pisca{50%{opacity:.25}}
+#gra b{flex:1;font-size:17px}
+#gra button{border:0;border-radius:18px;padding:11px 16px;font-size:15px}
+#gra .can{background:#eee;color:#333}#gra .ok{background:#e10600;color:#fff}
+.m audio{width:230px;max-width:100%;display:block;margin-bottom:4px}
 .ctab{padding:8px 14px;font-size:13px;color:#555;background:#fff7e0;border-bottom:1px solid #eee}
 </style></head><body>
 <div id="app">
@@ -65,7 +73,8 @@ header button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:
 <div id="chat">
 <div class="ch-h"><button id="voltar">&larr;</button><div class="t"><b id="chn"></b><small id="chs"></small></div><button id="assumir" class="pri">Assumir</button><button id="devolver">Devolver p/ Eva</button></div>
 <div id="aviso"></div><div id="reab" style="display:none;padding:8px 12px;background:#fff7e0;border-bottom:1px solid #eee"><b>Passou de 24 horas.</b> Para falar de novo com o cliente, mande a mensagem de reabertura. Quando ele responder, você já pode escrever livremente.<br><button id="reabrir" class="pri" style="margin-top:6px;width:100%">Reabrir conversa (passou de 24 h)</button></div><div id="msgs"></div>
-<div class="env"><textarea id="txt" rows="1" placeholder="Escreva a resposta"></textarea><button id="env">Enviar</button></div>
+<div class="env"><textarea id="txt" rows="1" placeholder="Escreva a resposta"></textarea><button id="mic" class="mic" title="Gravar áudio">&#127908;</button><button id="env">Enviar</button></div>
+<div id="gra"><span class="pt"></span><b id="gt">0:00</b><button class="can" id="gcan">Cancelar</button><button class="ok" id="gok">Enviar áudio</button></div>
 </div></div>
 <script>
 var API="https://cuiqmczhtcrrxafmzmhh.supabase.co/functions/v1/pv-painel";
@@ -108,13 +117,54 @@ $("assumir").style.display=c.estado==="humano"?"none":"";$("devolver").style.dis
 $("reab").style.display=j.janela_24h?"none":"block";$("aviso").style.display=(!j.janela_24h||c.motivo)?"block":"none";$("aviso").textContent=!j.janela_24h?"Passaram 24 h desde a última mensagem do cliente: use o botão Reabrir conversa.":("Motivo: "+c.motivo);
 var n=j.mensagens.length,ult=n?j.mensagens[n-1].id:0;if(quieto&&ult===ULT_MSG)return;ULT_MSG=ult;
 var box=$("msgs"),fim=box.scrollHeight-box.scrollTop-box.clientHeight<80;
-box.innerHTML=j.mensagens.map(function(m){return '<div class="m '+m.papel+'">'+(m.midia_url?'<a href="'+esc(m.midia_url)+'" target="_blank"><img src="'+esc(m.midia_url)+'"></a>':'')+esc(m.texto)+'<small>'+(m.papel==="eva"?"Eva":m.papel==="nota"?"Anotação da Eva":m.papel==="atendente"?esc(m.autor||"Equipe"):"Cliente")+" · "+fmt(m.criado_em)+'</small></div>'}).join("");
+box.innerHTML=j.mensagens.map(function(m){return '<div class="m '+m.papel+'">'+(m.midia_url?(/\.(mp3|ogg|m4a|webm|wav)(\?|$)/i.test(m.midia_url)?'<audio controls preload="none" src="'+esc(m.midia_url)+'"></audio>':'<a href="'+esc(m.midia_url)+'" target="_blank"><img src="'+esc(m.midia_url)+'"></a>'):'')+esc(m.texto)+'<small>'+(m.papel==="eva"?"Eva":m.papel==="nota"?"Anotação da Eva":m.papel==="atendente"?esc(m.autor||"Equipe"):"Cliente")+" · "+fmt(m.criado_em)+'</small></div>'}).join("");
 if(!quieto||fim)box.scrollTop=box.scrollHeight})}
 $("voltar").onclick=function(){TEL="";ULT_MSG=0;mostrar("home");atualizar()};
 $("assumir").onclick=function(){chamar("assumir",{tel:TEL}).then(function(){recarregar(false)})};
 $("devolver").onclick=function(){if(!confirm("Devolver a conversa para a Eva?"))return;chamar("devolver",{tel:TEL}).then(function(){TEL="";mostrar("home");atualizar()})};
 function reabrirConv(){if(!confirm("Mandar a mensagem de reabertura para este cliente?"))return;$("reabrir").disabled=true;chamar("reabrir",{tel:TEL}).then(function(j){$("reabrir").disabled=false;if(!j.ok){alert(j.erro||"Erro ao reabrir");return}alert("Mensagem enviada. Quando o cliente responder, você já pode escrever.");recarregar(false)})}
 function enviar(){var t=$("txt").value.trim();if(!t)return;$("env").disabled=true;chamar("enviar",{tel:TEL,texto:t}).then(function(j){$("env").disabled=false;if(!j.ok){alert(j.erro||"Erro ao enviar");return}$("txt").value="";recarregar(false)})}
+
+// ---- gravar áudio (11/12/2026): grava, converte para MP3 no próprio navegador e manda como áudio no WhatsApp ----
+var GR=null,GCH=[],GT0=0,GTI=null,GSTREAM=null,GCANC=false;
+function lameCarregar(){return new Promise(function(ok,no){if(window.lamejs)return ok();var x=document.createElement("script");x.src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js";x.onload=ok;x.onerror=function(){no(new Error("Não consegui carregar o conversor de áudio. Veja a internet e tente de novo."))};document.head.appendChild(x)})}
+function gTempo(){var s=Math.floor((Date.now()-GT0)/1000);$("gt").textContent=Math.floor(s/60)+":"+("0"+(s%60)).slice(-2);if(s>=300)gParar(false)}
+function gIniciar(){
+  if(!navigator.mediaDevices||!window.MediaRecorder){alert("Este navegador não grava áudio. Use o Chrome ou o Safari atualizado.");return}
+  lameCarregar().catch(function(){});
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(st){
+    GSTREAM=st;GCH=[];GCANC=false;
+    try{GR=new MediaRecorder(st)}catch(e){alert("Não consegui iniciar a gravação.");st.getTracks().forEach(function(t){t.stop()});return}
+    GR.ondataavailable=function(e){if(e.data&&e.data.size)GCH.push(e.data)};
+    GR.onstop=function(){clearInterval(GTI);GSTREAM.getTracks().forEach(function(t){t.stop()});$("gra").style.display="none";$("mic").disabled=false;if(GCANC||!GCH.length)return;gEnviar(new Blob(GCH,{type:GR.mimeType||"audio/webm"}),Math.max(1,Math.round((Date.now()-GT0)/1000)))};
+    GR.start();GT0=Date.now();$("gt").textContent="0:00";$("gra").style.display="flex";$("mic").disabled=true;GTI=setInterval(gTempo,500)
+  }).catch(function(){alert("Não consegui usar o microfone. Toque em 'Permitir' quando o navegador perguntar (ou libere o microfone nas configurações do site).")})
+}
+function gParar(cancelar){GCANC=!!cancelar;if(GR&&GR.state!=="inactive")GR.stop()}
+function gMp3(blob){
+  return lameCarregar().then(function(){return blob.arrayBuffer()}).then(function(ab){
+    var AC2=window.AudioContext||window.webkitAudioContext,ctx=new AC2();
+    return new Promise(function(ok,no){ctx.decodeAudioData(ab,ok,no)}).then(function(buf){
+      var rate=buf.sampleRate,n=buf.length,ch=buf.numberOfChannels,mono=new Float32Array(n);
+      for(var c=0;c<ch;c++){var d=buf.getChannelData(c);for(var i=0;i<n;i++)mono[i]+=d[i]/ch}
+      var pcm=new Int16Array(n);for(var k=0;k<n;k++){var v=Math.max(-1,Math.min(1,mono[k]));pcm[k]=v<0?v*32768:v*32767}
+      var enc=new lamejs.Mp3Encoder(1,rate,64),out=[],blk=1152;
+      for(var p=0;p<n;p+=blk){var b=enc.encodeBuffer(pcm.subarray(p,p+blk));if(b.length)out.push(new Int8Array(b))}
+      var f=enc.flush();if(f.length)out.push(new Int8Array(f));
+      try{ctx.close()}catch(e){}
+      return new Blob(out,{type:"audio/mpeg"})
+    })
+  })
+}
+function gB64(blob){return new Promise(function(ok,no){var r=new FileReader();r.onload=function(){ok(String(r.result).split(",")[1])};r.onerror=no;r.readAsDataURL(blob)})}
+function gEnviar(blob,seg){
+  $("mic").disabled=true;$("env").disabled=true;var antes=$("mic").innerHTML;$("mic").innerHTML="&#8987;";
+  gMp3(blob).then(gB64).then(function(b64){return chamar("audio",{tel:TEL,b64:b64,seg:seg})}).then(function(j){
+    $("mic").disabled=false;$("env").disabled=false;$("mic").innerHTML=antes;
+    if(!j.ok){alert(j.erro||"Erro ao enviar o áudio");return}recarregar(false)
+  }).catch(function(e){$("mic").disabled=false;$("env").disabled=false;$("mic").innerHTML=antes;alert((e&&e.message)||"Não consegui enviar o áudio. Tente de novo.")})
+}
+$("mic").onclick=gIniciar;$("gcan").onclick=function(){gParar(true)};$("gok").onclick=function(){gParar(false)};
 $("env").onclick=enviar;
 $("reabrir").onclick=reabrirConv;
 function iniciar(){$("som").textContent="Som: "+(SOM?"ligado":"desligado");mostrar("home");atualizar()}
