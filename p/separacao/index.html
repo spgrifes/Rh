@@ -205,11 +205,13 @@ function telaLista(){
   if (c) { try { pintarLista(JSON.parse(c)); } catch(e){ c = ""; } }
   if (!c) app.innerHTML = '<div class="vazio">Carregando pedidos...</div>';
   chamar("lista").then(function(j){
-    if (!j.ok) { if (!c) { app.innerHTML = '<div class="card err">' + esc(j.erro || "Erro") + '</div><button class="btn" id="t">Tentar de novo</button>'; document.getElementById("t").onclick = telaLista; } return; }
+    if (!j.ok) { var bat0 = document.getElementById("at"); if (bat0) bat0.textContent = "Atualizar"; if (!c) { app.innerHTML = '<div class="card err">' + esc(j.erro || "Erro") + '</div><button class="btn" id="t">Tentar de novo</button>'; document.getElementById("t").onclick = telaLista; } return; }
     guardar("sep_lista", JSON.stringify(j));
     if (!PEDIDO) { ULT = JSON.stringify(j); pintarLista(j); }
+    /* 11/12/2026: se a lista não mudou, a tela não é repintada e o botão ficava preso em "Atualizando..." */
+    var bat = document.getElementById("at"); if (bat && /Atualizando/.test(bat.textContent)) { bat.textContent = "Atualizado ✓"; setTimeout(function(){ var b2 = document.getElementById("at"); if (b2 && /Atualizado/.test(b2.textContent)) b2.textContent = "Atualizar"; }, 1500); }
     carregarAgu();
-  });
+  }).catch(function(){ var bat = document.getElementById("at"); if (bat) bat.textContent = "Atualizar"; });
 }
 var RET_ULT = "", ULT = "", AUTO = null, PRES = null, OCUP = null;
 function iniciarAuto(){
