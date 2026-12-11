@@ -136,6 +136,26 @@ function conf(msg, fn, rotulo){
   ov.querySelector("#cf_no").onclick = fecha;
   ov.querySelector("#cf_ok").onclick = function(){ this.disabled = true; fecha(); try { fn(); } catch(e){ console.error(e); } };
 }
+/* ---------- aviso simples (só informa) + abertura da etiqueta pelo Play (11/12/2026, Fábio): nada de página feia do servidor ---------- */
+function avisoSimples(titulo, texto){
+  var ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.6);z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px";
+  ov.innerHTML = '<div role="dialog" aria-modal="true" style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:22px;box-shadow:0 10px 40px rgba(0,0,0,.4);border-top:8px solid #c0392b"><div style="font-size:22px;font-weight:800;color:#7a1710;margin-bottom:10px">' + esc(titulo) + '</div><div style="font-size:19px;line-height:1.4;color:#111;margin-bottom:18px">' + esc(texto) + '</div><button class="btn" id="av_ok" style="background:#c0392b;color:#fff;margin:0">Entendi</button></div>';
+  document.body.appendChild(ov);
+  ov.querySelector("#av_ok").onclick = function(){ if (ov.parentNode) ov.parentNode.removeChild(ov); };
+}
+document.addEventListener("click", function(e){
+  var a = e.target && e.target.closest ? e.target.closest("a[href*='/separacao-etiqueta?']") : null;
+  if (!a) return;
+  e.preventDefault();
+  var w = null; try { w = window.open("", "_blank"); } catch(x){}
+  if (w) { try { w.document.write("<p style='font-family:Arial,sans-serif;font-size:24px;padding:30px'>Abrindo a etiqueta...</p>"); } catch(x){} }
+  fetch(a.href).then(function(r){
+    var ct = r.headers.get("content-type") || "";
+    if (ct.indexOf("pdf") >= 0) return r.blob().then(function(b){ var u = URL.createObjectURL(b); if (w) w.location.href = u; else window.open(u, "_blank"); });
+    return r.json().catch(function(){ return {}; }).then(function(j){ if (w) { try { w.close(); } catch(x){} } avisoSimples(j.titulo || "Etiqueta não disponível", j.texto || (j.erro === "sessao" ? "Sua sessão acabou. Saia e entre de novo no Play." : "Não foi possível abrir a etiqueta. Avise o Fábio com o número do pedido.")); });
+  }).catch(function(){ if (w) { try { w.close(); } catch(x){} } avisoSimples("Sem conexão", "Não consegui abrir a etiqueta. Tente de novo."); });
+}, true);
 function chamar(acao, corpo, form){
   var opts = { method: "POST", headers: {} };
   if (TOKEN) opts.headers["Authorization"] = "Bearer " + TOKEN;
