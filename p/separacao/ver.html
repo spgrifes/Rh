@@ -26,6 +26,7 @@ fetch(API + "?a=publico&t=" + encodeURIComponent(t)).then(function(r){ return r.
   var m = document.getElementById("m");
   if (!j.ok) { m.innerHTML = "<p>Não encontramos este pedido. O link pode estar incompleto.</p>"; return; }
   var h = "<h1>Olá, " + esc(j.cliente) + "!</h1><p>O pedido <b>#" + esc(j.pedido) + "</b> foi separado. Estas são as peças" + (j.retirada ? ", prontas para você retirar na loja." : ", que serão embaladas e enviadas.") + "</p>";
+  if (j.separado_por || j.separado_em) { h += '<p><b>Separado' + (j.separado_por ? ' por ' + esc(j.separado_por) : '') + (j.separado_em ? ' em ' + esc(j.separado_em) : '') + '</b></p>'; }
   j.fotos.forEach(function(u){ h += '<img loading="lazy" src="' + esc(u) + '" alt="Peças do pedido">'; });
   h += '<p class="nota">Mensagem automática da Eva, a robô da SP Grifes.</p>';
   m.innerHTML = h;
