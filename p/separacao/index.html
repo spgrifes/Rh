@@ -279,6 +279,13 @@ function filtraLista(l){
   return l.filter(function(p){ return (!n || String(p.pedido).indexOf(n) >= 0) && (!q || semAcento(p.cliente || "").indexOf(q) >= 0); });
 }
 /* 11/12/2026: repinta só os blocos que mudaram (antes trocava a tela inteira a cada atualização e piscava) */
+function limpo(el){
+  var c = el.cloneNode(true);
+  Array.prototype.forEach.call(c.querySelectorAll("[data-wz]"), function(x){ x.parentNode.removeChild(x); });
+  Array.prototype.forEach.call(c.querySelectorAll("[data-zf]"), function(x){ x.removeAttribute("data-zf"); });
+  if (c.removeAttribute) c.removeAttribute("data-zf");
+  return c.outerHTML;
+}
 function pintarApp(h){
   var y = window.pageYOffset || 0;
   var t = document.createElement("div"); t.innerHTML = h;
@@ -289,12 +296,13 @@ function pintarApp(h){
   for (; i < novos.length; i++) {
     if (i < velhos.length) {
       var v = velhos[i], n = novos[i];
-      if (v.outerHTML === n.outerHTML) continue;
+      if (limpo(v) === n.outerHTML) continue;
       if (v.tagName === "DETAILS" && n.tagName === "DETAILS") { var ab = v.open; app.replaceChild(n, v); if (ab) n.open = true; }
       else app.replaceChild(n, v);
     } else app.appendChild(novos[i]);
   }
   while (app.children.length > novos.length) app.removeChild(app.lastElementChild);
+  if (window.DECORAR_JA) window.DECORAR_JA();
   if (y) window.scrollTo(0, y);
 }
 function pintarLista(j){
@@ -846,7 +854,7 @@ if (TOKEN) iniciar(); else telaLogin();
         a.href = f.z; a.target = "_blank"; a.rel = "noopener";
         a.onclick = function(ev){ ev.stopPropagation(); };
         a.style.cssText = "display:block;width:max-content;max-width:100%;margin:6px 0 2px;padding:4px 12px;background:#0b7a3b;color:#fff;border-radius:8px;font-size:14px;font-weight:700;text-decoration:none";
-        a.textContent = "WhatsApp";
+        a.textContent = "WhatsApp"; a.setAttribute("data-wz","1");
         var ref = b, n = b.nextSibling;
         if (n && n.nodeType === 1 && /(^|\s)c(\s|$)/.test(n.className || "")) ref = n;
         else if (n && n.nodeType === 3) ref = n;
@@ -874,6 +882,7 @@ if (TOKEN) iniciar(); else telaLogin();
       .catch(function(){ PEND = false; });
   }
   function agendar(){ if (T) clearTimeout(T); T = setTimeout(decorar, 250); }
+  window.DECORAR_JA = function(){ try { decorar(); } catch(e){} };
   try { new MutationObserver(agendar).observe(app, { childList: true, subtree: true }); } catch(e){}
   agendar();
 })();
