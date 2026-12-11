@@ -49,12 +49,18 @@ header button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:
 #login button{width:100%;padding:13px;background:#e10600;color:#fff;border:0;border-radius:10px;font-size:16px}
 #err{color:#b91c1c;margin-top:8px;font-size:14px}
 .vazio{padding:40px 20px;text-align:center;color:#888}
+.busca{padding:8px 12px;border-bottom:1px solid #eee;background:#fafafa}
+.busca input{width:100%;padding:10px 14px;font-size:16px;border:1px solid #ddd;border-radius:20px;background:#fff;font-family:inherit;-webkit-appearance:none}
+.item .ach{color:#0b6b2f;font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m.nota{align-self:center;background:#fff7e0;color:#7a5a00;font-size:13px;max-width:90%}
+.ctab{padding:8px 14px;font-size:13px;color:#555;background:#fff7e0;border-bottom:1px solid #eee}
 </style></head><body>
 <div id="app">
 <header><h1>Atendimento SP Grifes</h1><span class="badge" id="cont" style="display:none">0</span><button id="som" style="display:none">Som: ligado</button><button id="sair" style="display:none">Sair</button></header>
 <div id="login"><h2>Entrar</h2><label>Seu nome</label><input id="n" autocomplete="username"><label>Sua senha</label><input id="s" type="password" autocomplete="current-password"><button id="go">Entrar</button><div id="err"></div></div>
 <div id="home" style="display:none;flex:1;flex-direction:column;min-height:0">
-<div class="tabs"><button data-f="pendente" class="on">Esperando <span id="c1"></span></button><button data-f="humano">Atendendo</button><button data-f="todas">Todas</button></div>
+<div class="busca"><input id="q" type="search" placeholder="Buscar: nº do pedido, nome, telefone ou o que foi dito" autocomplete="off" enterkeyhint="search"></div>
+<div class="tabs" id="tabs"><button data-f="pendente" class="on">Esperando <span id="c1"></span></button><button data-f="humano">Atendendo</button><button data-f="todas">Todas</button></div>
 <div id="lista"></div></div>
 <div id="chat">
 <div class="ch-h"><button id="voltar">&larr;</button><div class="t"><b id="chn"></b><small id="chs"></small></div><button id="assumir" class="pri">Assumir</button><button id="devolver">Devolver p/ Eva</button></div>
@@ -63,7 +69,7 @@ header button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:
 </div></div>
 <script>
 var API="https://cuiqmczhtcrrxafmzmhh.supabase.co/functions/v1/pv-painel";
-var TOKEN="",NOME="",FILTRO="pendente",TEL="",SOM=true,ULT_PEND=-1,CONV=[],AC=null;
+var TOKEN="",NOME="",FILTRO="pendente",TEL="",SOM=true,ULT_PEND=-1,CONV=[],AC=null,RES=null,BUSCA="",TB=null;
 try{TOKEN=localStorage.getItem("pv_t")||"";NOME=localStorage.getItem("pv_n")||"";SOM=localStorage.getItem("pv_som")!=="0"}catch(e){}
 function $(i){return document.getElementById(i)}
 function chamar(a,c,q){return fetch(API+"?a="+a+(q||""),{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify(c||{})}).then(function(r){return r.json().then(function(j){if(r.status===401&&j.erro==="sessao")sair(true);return j})}).catch(function(){return{ok:false,erro:"Sem conexão"}})}
@@ -77,10 +83,15 @@ document.querySelectorAll(".tabs button").forEach(function(b){b.onclick=function
 function esc(t){return String(t==null?"":t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function fmt(t){if(!t)return"";var d=new Date(t),h=new Date();var hh=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);return d.toDateString()===h.toDateString()?hh:("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2)+" "+hh}
 function nomeDe(c){return c.nome||("+"+c.telefone)}
-function desenhar(){var l=CONV.filter(function(c){return FILTRO==="todas"||c.estado===FILTRO});
-$("lista").innerHTML=l.length?l.map(function(c){var k=c.estado==="pendente"?"pend":c.estado==="humano"?"hum":"eva";
-return '<div class="item '+k+'" data-t="'+c.telefone+'"><div class="dot"></div><div class="c"><b>'+esc(nomeDe(c))+'</b> <small>'+fmt(c.ultima_em)+(c.estado==="humano"&&c.assumido_por?" · "+esc(c.assumido_por):"")+'</small>'+(c.motivo&&c.estado!=="eva"?'<div class="mot">'+esc(c.motivo)+'</div>':'')+'<p>'+esc(c.ultima_msg||"")+'</p></div>'+(c.nao_lidas>0?'<span class="nl">'+c.nao_lidas+'</span>':'')+'</div>'}).join(""):'<div class="vazio">'+(FILTRO==="pendente"?"Ninguém esperando. 🎉":"Nada aqui.")+'</div>';
+function desenhar(){var bus=RES!==null;$("tabs").style.display=bus?"none":"";
+var l=bus?RES:CONV.filter(function(c){return FILTRO==="todas"||c.estado===FILTRO});
+var topo=bus?'<div class="ctab">'+(l.length?l.length+" conversa(s) com \u201c"+esc(BUSCA)+"\u201d":"")+'</div>':"";
+$("lista").innerHTML=l.length?topo+l.map(function(c){var k=c.estado==="pendente"?"pend":c.estado==="humano"?"hum":"eva";
+return '<div class="item '+k+'" data-t="'+c.telefone+'"><div class="dot"></div><div class="c"><b>'+esc(nomeDe(c))+'</b> <small>'+fmt(c.ultima_em)+(c.pedido?" \u00b7 pedido "+esc(c.pedido):"")+(c.estado==="humano"&&c.assumido_por?" \u00b7 "+esc(c.assumido_por):"")+'</small>'+(bus&&c.achou?'<div class="ach">\ud83d\udd0e '+esc(c.achou)+'</div>':'')+(c.motivo&&c.estado!=="eva"?'<div class="mot">'+esc(c.motivo)+'</div>':'')+'<p>'+esc(c.ultima_msg||"")+'</p></div>'+(c.nao_lidas>0?'<span class="nl">'+c.nao_lidas+'</span>':'')+'</div>'}).join(""):'<div class="vazio">'+(bus?"Nada encontrado para \u201c"+esc(BUSCA)+"\u201d.":FILTRO==="pendente"?"Ningu\u00e9m esperando. \ud83c\udf89":"Nada aqui.")+'</div>';
 document.querySelectorAll(".item").forEach(function(e){e.onclick=function(){abrir(e.getAttribute("data-t"))}})}
+function buscar(){var q=$("q").value.trim();BUSCA=q;if(q.length<2){RES=null;desenhar();return}
+$("lista").innerHTML='<div class="vazio">Buscando\u2026</div>';
+chamar("buscar",{q:q}).then(function(j){if(BUSCA!==q)return;if(!j.ok){RES=[];desenhar();return}RES=j.conversas||[];desenhar()})}
 function atualizar(){if(!TOKEN)return;chamar("lista").then(function(j){if(!j.ok)return;CONV=j.conversas;var p=j.pendentes;
 var tot=CONV.reduce(function(s,c){return s+((c.estado!=="eva"&&c.nao_lidas)||0)},0);
 if(ULT_PEND>=0&&(p>ULT_PEND||CONV.some(function(c){return c.estado!=="eva"&&c.nao_lidas>0&&c.telefone!==TEL&&c._n!==c.nao_lidas&&(c._n=c.nao_lidas)&&false}))&&SOM)bip();
@@ -88,6 +99,8 @@ if(ULT_PEND>=0&&tot>(window._TOT||0)&&SOM&&p<=ULT_PEND)bip();
 window._TOT=tot;ULT_PEND=p;
 $("cont").style.display=p?"":"none";$("cont").textContent=p;$("c1").textContent=p?"("+p+")":"";document.title=(p?"("+p+") ":"")+"Atendimento SP Grifes";
 if(!TEL)desenhar();else if(TEL)recarregar(true)})}
+$("q").oninput=function(){clearTimeout(TB);TB=setTimeout(buscar,350)};
+$("q").onsearch=function(){buscar()};
 function abrir(t){TEL=t;mostrar("chat");recarregar(false)}
 var ULT_MSG=0;
 function recarregar(quieto){chamar("mensagens",{tel:TEL}).then(function(j){if(!j.ok)return;var c=j.conversa||{};$("chn").textContent=nomeDe(c);$("chs").textContent="+"+TEL+(c.pedido?" · pedido "+c.pedido:"")+(c.estado==="humano"?" · "+(c.assumido_por||"atendendo"):c.estado==="pendente"?" · esperando pessoa":" · Eva atendendo");
@@ -95,7 +108,7 @@ $("assumir").style.display=c.estado==="humano"?"none":"";$("devolver").style.dis
 $("reab").style.display=j.janela_24h?"none":"block";$("aviso").style.display=(!j.janela_24h||c.motivo)?"block":"none";$("aviso").textContent=!j.janela_24h?"Passaram 24 h desde a última mensagem do cliente: use o botão Reabrir conversa.":("Motivo: "+c.motivo);
 var n=j.mensagens.length,ult=n?j.mensagens[n-1].id:0;if(quieto&&ult===ULT_MSG)return;ULT_MSG=ult;
 var box=$("msgs"),fim=box.scrollHeight-box.scrollTop-box.clientHeight<80;
-box.innerHTML=j.mensagens.map(function(m){return '<div class="m '+m.papel+'">'+(m.midia_url?'<a href="'+esc(m.midia_url)+'" target="_blank"><img src="'+esc(m.midia_url)+'"></a>':'')+esc(m.texto)+'<small>'+(m.papel==="eva"?"Eva":m.papel==="atendente"?esc(m.autor||"Equipe"):"Cliente")+" · "+fmt(m.criado_em)+'</small></div>'}).join("");
+box.innerHTML=j.mensagens.map(function(m){return '<div class="m '+m.papel+'">'+(m.midia_url?'<a href="'+esc(m.midia_url)+'" target="_blank"><img src="'+esc(m.midia_url)+'"></a>':'')+esc(m.texto)+'<small>'+(m.papel==="eva"?"Eva":m.papel==="nota"?"Anotação da Eva":m.papel==="atendente"?esc(m.autor||"Equipe"):"Cliente")+" · "+fmt(m.criado_em)+'</small></div>'}).join("");
 if(!quieto||fim)box.scrollTop=box.scrollHeight})}
 $("voltar").onclick=function(){TEL="";ULT_MSG=0;mostrar("home");atualizar()};
 $("assumir").onclick=function(){chamar("assumir",{tel:TEL}).then(function(){recarregar(false)})};
