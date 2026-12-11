@@ -266,7 +266,25 @@ function filtraLista(l){
   var q = semAcento(LQ).trim(), n = LQN.trim(); if ((!q && !n) || !Array.isArray(l)) return l || [];
   return l.filter(function(p){ return (!n || String(p.pedido).indexOf(n) >= 0) && (!q || semAcento(p.cliente || "").indexOf(q) >= 0); });
 }
-function pintarApp(h){ var y = window.pageYOffset || 0; app.innerHTML = h; if (y) window.scrollTo(0, y); }
+/* 11/12/2026: repinta só os blocos que mudaram (antes trocava a tela inteira a cada atualização e piscava) */
+function pintarApp(h){
+  var y = window.pageYOffset || 0;
+  var t = document.createElement("div"); t.innerHTML = h;
+  var novos = Array.prototype.slice.call(t.children), velhos = Array.prototype.slice.call(app.children);
+  var ok = app.childNodes.length === app.children.length && t.childNodes.length === t.children.length && velhos.length > 0;
+  if (!ok) { app.innerHTML = h; if (y) window.scrollTo(0, y); return; }
+  var i = 0;
+  for (; i < novos.length; i++) {
+    if (i < velhos.length) {
+      var v = velhos[i], n = novos[i];
+      if (v.outerHTML === n.outerHTML) continue;
+      if (v.tagName === "DETAILS" && n.tagName === "DETAILS") { var ab = v.open; app.replaceChild(n, v); if (ab) n.open = true; }
+      else app.replaceChild(n, v);
+    } else app.appendChild(novos[i]);
+  }
+  while (app.children.length > novos.length) app.removeChild(app.lastElementChild);
+  if (y) window.scrollTo(0, y);
+}
 function pintarLista(j){
   LJ = j;
   if (VISAO) { if (VISAO === "acomp") pintarAcomp(); return; }
