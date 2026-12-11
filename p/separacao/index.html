@@ -791,7 +791,19 @@ function pintarRet(j){
     h += '<details id="hist" style="margin-top:18px"' + (abre ? ' open' : '') + '><summary style="font-size:20px;font-weight:700;cursor:pointer;padding:10px 0">Histórico: já despachados (' + tot + ')</summary><div id="histc">' + histHtml() + '</div></details>';
   }
   if (entr.length && PERFIL === "retirada") { h += '<h2>Entregues hoje (' + entr.length + ')</h2>'; entr.forEach(function(p){ h += linhaRet(p, "entregue"); }); }
-  pintarApp(h);
+  if (foco) {
+    /* 11/12/2026: enquanto digita na busca, NÃO troca o campo (a troca apagava o número e tirava o foco); só a lista é atualizada */
+    var tt = document.createElement("div"); tt.innerHTML = h;
+    var nv = Array.prototype.slice.call(tt.children), vv = Array.prototype.slice.call(app.children);
+    if (nv.length === vv.length) {
+      nv.forEach(function(n, i){
+        if (n.querySelector && n.querySelector("#bqn")) return;
+        if (limpo(vv[i]) === n.outerHTML) return;
+        if (vv[i].tagName === "DETAILS" && n.tagName === "DETAILS") { var ab2 = vv[i].open; app.replaceChild(n, vv[i]); if (ab2) n.open = true; }
+        else app.replaceChild(n, vv[i]);
+      });
+    } else pintarApp(h);
+  } else pintarApp(h);
   document.getElementById("at").onclick = function(){ this.textContent = "Atualizando..."; carregarRet(false); };
   var vt = document.getElementById("vt"); if (vt) vt.onclick = telaLista;
   var bq = document.getElementById("bq");
