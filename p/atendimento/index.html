@@ -73,7 +73,7 @@ header button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:
 <div id="chat">
 <div class="ch-h"><button id="voltar">&larr;</button><div class="t"><b id="chn"></b><small id="chs"></small></div><button id="assumir" class="pri">Assumir</button><button id="devolver">Devolver p/ Eva</button></div>
 <div id="aviso"></div><div id="reab" style="display:none;padding:8px 12px;background:#fff7e0;border-bottom:1px solid #eee"><b>Passou de 24 horas.</b> Para falar de novo com o cliente, mande a mensagem de reabertura. Quando ele responder, você já pode escrever livremente.<br><button id="reabrir" class="pri" style="margin-top:6px;width:100%">Reabrir conversa (passou de 24 h)</button></div><div id="msgs"></div>
-<div class="env"><textarea id="txt" rows="1" placeholder="Escreva a resposta"></textarea><button id="mic" class="mic" title="Gravar áudio">&#127908;</button><button id="env">Enviar</button></div>
+<div class="env"><textarea id="txt" rows="1" placeholder="Escreva a resposta (Enter envia, Shift+Enter pula linha)"></textarea><button id="mic" class="mic" title="Gravar áudio">&#127908;</button><button id="env">Enviar</button></div>
 <div id="gra"><span class="pt"></span><b id="gt">0:00</b><button class="can" id="gcan">Cancelar</button><button class="ok" id="gok">Enviar áudio</button></div>
 </div></div>
 <script>
@@ -166,6 +166,7 @@ function gEnviar(blob,seg){
 }
 $("mic").onclick=gIniciar;$("gcan").onclick=function(){gParar(true)};$("gok").onclick=function(){gParar(false)};
 $("env").onclick=enviar;
+$("txt").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&window.matchMedia("(pointer:fine)").matches){e.preventDefault();if(!$("env").disabled)enviar()}});
 $("reabrir").onclick=reabrirConv;
 function iniciar(){$("som").textContent="Som: "+(SOM?"ligado":"desligado");mostrar("home");atualizar()}
 setInterval(atualizar,4000);
