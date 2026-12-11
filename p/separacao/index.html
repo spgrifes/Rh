@@ -258,6 +258,11 @@ function etqPronta(ped){
   return ok;
 }
 function etqBtn(ped, sepd){ if (!(sepd || sepFeito(ped)) || !etqPronta(ped)) return ""; return etqBtn0(ped); }
+/* 11/12/2026 (Fábio): ao tocar num campo de busca, o texto antigo é apagado */
+document.addEventListener("focusin", function(ev){
+  var el = ev.target;
+  if (el && el.tagName === "INPUT" && el.getAttribute("enterkeyhint") === "search" && el.value) { el.value = ""; }
+});
 function etqBtn0(ped){ return '<a class="btn c-etiqueta" onclick="event.stopPropagation()" style="display:block;text-align:center;text-decoration:none;margin:8px 0 0" target="_blank" rel="noopener" href="' + API.replace("separacao-site","separacao-etiqueta") + '?p=' + encodeURIComponent(ped) + '&t=' + encodeURIComponent(TOKEN) + '">Imprimir etiqueta dos Correios</a>'; }
 function carregarAgu(){
   if (!TOKEN) return;
