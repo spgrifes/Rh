@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Atendimento SP Grifes</title>
-<meta name="build" content="20261211g">
+<meta name="build" content="20261211h">
 <meta name="theme-color" content="#e10600">
 <link rel="icon" href="../separacao/icone.png"><link rel="apple-touch-icon" href="../separacao/icone.png">
 <style>
@@ -145,12 +145,16 @@ var ULT_MSG=0;
 function recarregar(quieto){chamar("mensagens",{tel:TEL}).then(function(j){if(!j.ok)return;var c=j.conversa||{};$("chn").textContent=nomeDe(c);CNOME=c.nome?String(c.nome).trim().split(/\s+/)[0]:"tudo bem";$("chs").textContent="+"+TEL+(c.pedido?" · pedido "+c.pedido:"")+(c.estado==="humano"?" · "+(c.assumido_por||"atendendo"):c.estado==="pendente"?" · esperando pessoa":" · Eva atendendo");
 var rz=cat(c)==="resolvido";$("resolver").style.display=c.estado==="eva"&&!c.resolvido_em?"none":"";$("resolver").innerHTML=rz?"&#8617; Reabrir caso":"&#9989; Resolvido";$("resolver").setAttribute("data-rz",rz?"1":"");$("assumir").style.display=c.estado==="humano"?"none":"";$("devolver").style.display=c.estado==="eva"?"none":"";
 $("reab").style.display=j.janela_24h?"none":"block";$("aviso").style.display=(!j.janela_24h||c.motivo)?"block":"none";$("aviso").textContent=!j.janela_24h?"Passaram 24 h desde a última mensagem do cliente: use o botão Reabrir conversa.":("Motivo: "+c.motivo);
-var n=j.mensagens.length,ult=n?j.mensagens[n-1].id:0;if(quieto&&ult===ULT_MSG)return;ULT_MSG=ult;
+var n=j.mensagens.length,ult=(n?j.mensagens[n-1].id:0)+"|"+(c.resolvido_em||"")+"|"+(c.resolvido_por||"");if(quieto&&ult===ULT_MSG)return;ULT_MSG=ult;CONV_ATUAL=c;
 var box=$("msgs"),fim=box.scrollHeight-box.scrollTop-box.clientHeight<80;
 box.innerHTML=j.mensagens.map(function(m){return '<div class="m '+m.papel+'">'+(m.midia_url?(/\.(mp3|ogg|m4a|webm|wav)(\?|$)/i.test(m.midia_url)?'<audio controls preload="none" src="'+esc(m.midia_url)+'"></audio>':'<a href="'+esc(m.midia_url)+'" target="_blank"><img src="'+esc(m.midia_url)+'"></a>'):'')+esc(m.texto)+'<small>'+(m.papel==="eva"?"Eva":m.papel==="nota"?"Anotação da Eva":m.papel==="atendente"?esc(m.autor||"Equipe"):"Cliente")+" · "+fmt(m.criado_em)+'</small></div>'}).join("")+cardResumo(n?j.mensagens[n-1].papel:"");
 if(!quieto||fim)box.scrollTop=box.scrollHeight})}
+var CONV_ATUAL=null;
+function linhaResolvido(){var c=CONV_ATUAL;if(!c||!c.resolvido_em)return"";var d=new Date(c.resolvido_em),dd=("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2)+" às "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2),por=c.resolvido_por?" por "+esc(c.resolvido_por):"";
+ var reab=c.ultima_cliente_em&&new Date(c.ultima_cliente_em)>d;
+ return reab?'<b style="display:block;margin:4px 0;color:#b45309">Estava RESOLVIDO'+por+' em '+dd+', mas o cliente escreveu de novo depois.</b>':'<b style="display:block;margin:4px 0;color:#166534">&#9989; RESOLVIDO'+por+' em '+dd+'</b>'}
 function cardResumo(ultPapel){if(RESUMO.tel!==TEL)return"";
- return '<div class="m resumo"><b>&#128221; Resumo da Eva para você</b>'+(RESUMO.carr?"A Eva está lendo a conversa e preparando o resumo...":esc(RESUMO.txt||"Sem resumo.").replace(/\n/g,"<br>"))+(RESUMO.carr?"":'<br><button onclick="pegarResumo(true)">Atualizar resumo</button>')+'</div>'}
+ return '<div class="m resumo"><b>&#128221; Resumo da Eva para você</b>'+linhaResolvido()+(RESUMO.carr?"A Eva está lendo a conversa e preparando o resumo...":esc(RESUMO.txt||"Sem resumo.").replace(/\n/g,"<br>"))+(RESUMO.carr?"":'<br><button onclick="pegarResumo(true)">Atualizar resumo</button>')+'</div>'}
 function pegarResumo(forcar){var t=TEL;RESUMO={tel:t,txt:RESUMO.tel===t?RESUMO.txt:"",carr:true};recarregar(false);chamar2("resumo",{tel:t,forcar:!!forcar}).then(function(j){if(TEL!==t)return;RESUMO={tel:t,txt:j.ok?j.resumo:"Não consegui preparar o resumo agora.",carr:false};ULT_MSG=0;recarregar(false)})}
 $("voltar").onclick=function(){TEL="";ULT_MSG=0;mostrar("home");atualizar()};
 $("assumir").onclick=function(){var b=$("assumir");b.style.display="none";$("devolver").style.display="";$("chs").textContent="+"+TEL+" · você está atendendo ("+NOME+")";chamar("assumir",{tel:TEL}).then(function(j){if(!j.ok){b.style.display="";$("devolver").style.display="none";alert(j.erro||"Não consegui assumir. Tente de novo.");return}recarregar(true)})};
