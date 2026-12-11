@@ -254,8 +254,7 @@ function sepFeito(ped){
 /* etiqueta pronta e ainda não postada (vem do acompanhamento ou da lista "aguardando postagem") */
 function etqPronta(ped){
   ped = String(ped); var ok = false;
-  (AGU || []).forEach(function(x){ if (String(x.pedido) === ped) ok = true; });
-  if (!ok && LJ) (LJ.acompanhamento || []).forEach(function(r){ if (String(r.pedido) === ped && r.codigo && (r.situacao === "nao_postado" || r.situacao === "etiqueta_expirada" || r.situacao === "etiqueta_recente")) ok = true; });
+  if (LJ) (LJ.acompanhamento || []).forEach(function(r){ if (String(r.pedido) === ped && r.codigo && (r.situacao === "nao_postado" || r.situacao === "etiqueta_expirada" || r.situacao === "etiqueta_recente")) ok = true; });
   return ok;
 }
 function etqBtn(ped, sepd){ if (!(sepd || sepFeito(ped)) || !etqPronta(ped)) return ""; return etqBtn0(ped); }
