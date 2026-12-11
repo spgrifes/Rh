@@ -487,7 +487,7 @@ function blocoAtrasados(l){
     falta.forEach(function(p){
       var a = p.alerta || {};
       h += '<div class="atr-item">' + cabeca(p, a);
-      if (p.compra) h += '<span class="s">Compra em <b>' + esc(p.compra) + '</b></span>';
+      if (p.compra) h += '<span class="s">Comprou em <b>' + esc(p.compra) + '</b></span>';
       h += '<button class="btn c-abrir" data-p="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0">Ver o pedido (o que separar)</button>';
       h += '<button class="btn c-jasep" data-ja="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0">Já está separado e etiquetado</button>';
       h += '</div>';
@@ -512,7 +512,7 @@ function linha(p){
   var tg = pr ? '<span class="prio-tag' + ex + '">' + (pr === "retirada" ? "RETIRADA EM MÃOS · SEPARAR PRIMEIRO" : pr === "motoboy" ? "MOTOBOY · SEPARAR PRIMEIRO" : "EXCURSÃO · SEPARAR PRIMEIRO") + '</span><br>' : '';
   var sepd = (p.despacho && p.separado) ? '<span class="c" style="display:block;font-weight:700;color:#166534">' + (p.prioridade === "retirada" ? 'Já separado. Use o botão Envia pra loja.' : 'Já separado. Falta despachar.') + '</span>' : '';
   var eb = (pr !== "retirada" && (p.separado || ["ok","liberado","enviado"].indexOf(p.status) >= 0)) ? (etqBtn(p.pedido, true) ? '<div style="padding:0 16px 14px">' + etqBtn(p.pedido, true) + '</div>' : "") : "";
-  var btn = '<button class="pedido' + (pr ? " prio" + ex : "") + '" data-p="' + esc(p.pedido) + '"><div>' + tg + '<b>#' + esc(p.pedido) + '</b><span class="c">' + esc(p.cliente || "") + (p.fotos ? ' · ' + p.fotos + ' foto(s)' : '') + '</span>' + (p.compra ? '<span class="c" style="display:block">Compra em ' + esc(p.compra) + '</span>' : '') + embalou(p) + sepd + prob(p) + oc + '</div><span class="tag ' + esc(p.status) + '">' + esc(ROTULO[p.status] || p.status) + '</span></button>'
+  var btn = '<button class="pedido' + (pr ? " prio" + ex : "") + '" data-p="' + esc(p.pedido) + '"><div>' + tg + '<b>#' + esc(p.pedido) + '</b><span class="c">' + esc(p.cliente || "") + (p.fotos ? ' · ' + p.fotos + ' foto(s)' : '') + '</span>' + (p.compra ? '<span class="c" style="display:block">Comprou em ' + esc(p.compra) + '</span>' : '') + embalou(p) + sepd + prob(p) + oc + '</div><span class="tag ' + esc(p.status) + '">' + esc(ROTULO[p.status] || p.status) + '</span></button>'
   if (p.despacho && p.separado && pr !== "retirada") {
     var tx = p.despacho === "motoboy" ? "Motoboy retirou" : "Pronto para despachar";
     var at = p.despacho === "motoboy" ? 'data-mot="' : 'data-exp="';
@@ -746,7 +746,7 @@ function linhaRet(p, tipo){
     : '<button class="btn c-recebi" data-r="recebi" data-p="' + esc(p.pedido) + '">Recebi aqui na loja</button>';
   if (tipo === "entregue" && PERFIL === "retirada") bt = '<button class="btn c-desfazer" style="font-size:14px;padding:10px" data-r="desfazer" data-p="' + esc(p.pedido) + '">Desfazer (voltar para disponível)</button>';
   var er = p.erro ? '<div class="err">' + esc(p.erro) + '</div>' : '';
-  return '<div class="card" style="margin-bottom:10px"><b style="font-size:20px">#' + esc(p.pedido) + '</b>' + (p.pecas ? ' <span class="tag">' + esc(p.pecas) + ' peça(s)</span>' : '') + (p.tipo === "excursao" ? ' <span class="tag" style="background:#e6dcff;color:#4b22b5">Excursão</span>' : '') + (tipo === "aguardando" ? (p.separado ? ' <span class="tag" style="background:#d6f0dc;color:#1b6b34">Já separado</span>' : ' <span class="tag" style="background:#fff3cd;color:#8a6500">Ainda separando</span>') : '') + '<b style="display:block;font-size:18px;margin-top:4px;color:#111">' + esc(p.cliente || "") + '</b>' + (p.compra ? '<span class="c" style="display:block">Compra em ' + esc(p.compra) + '</span>' : '') + st + info + er + bt + '</div>';
+  return '<div class="card" style="margin-bottom:10px"><b style="font-size:20px">#' + esc(p.pedido) + '</b>' + (p.pecas ? ' <span class="tag">' + esc(p.pecas) + ' peça(s)</span>' : '') + (p.tipo === "excursao" ? ' <span class="tag" style="background:#e6dcff;color:#4b22b5">Excursão</span>' : '') + (tipo === "aguardando" ? (p.separado ? ' <span class="tag" style="background:#d6f0dc;color:#1b6b34">Já separado</span>' : ' <span class="tag" style="background:#fff3cd;color:#8a6500">Ainda separando</span>') : '') + '<b style="display:block;font-size:18px;margin-top:4px;color:#111">' + esc(p.cliente || "") + '</b>' + (p.compra ? '<span class="c" style="display:block">Comprou em ' + esc(p.compra) + '</span>' : '') + st + info + er + bt + '</div>';
 }
 var RET_Q = "", RET_N = "", RET_J = null, HIST_AB = false, HIST_J = null, HIST_Q = null, HIST_T = null;
 function histHtml(){
