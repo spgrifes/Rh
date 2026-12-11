@@ -552,7 +552,7 @@ function avisoRepetido(pedido, j, ja, abrir){
   /* 11/12/2026 (Fábio): tela do pedido já separado = número e nome em cima, histórico em linhas coloridas e o PRÓXIMO PASSO */
   var hist = ja.hist || null;
   var urlEtq = API.replace("separacao-site","separacao-etiqueta") + '?p=' + encodeURIComponent(pedido) + '&t=' + encodeURIComponent(TOKEN);
-  var podeEtq = !!(j.tem_etiqueta && !j.retirada && ja.tipo !== "postado" && !(hist && /Postado nos Correios/.test(JSON.stringify(hist.linhas))));
+  var podeEtq = !!(j.tem_etiqueta && ja.tipo !== "postado");
   var linhas = hist ? hist.linhas.slice() : [];
   var proximo = hist ? hist.proximo : "";
   if (!hist) {
@@ -591,8 +591,8 @@ function desenhar(j){
   var fechado = (j.status === "enviado");
   var h = '<button class="voltar" id="v">← Voltar</button><div id="ocup"></div>';
   h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b style="font-size:22px">#' + esc(j.pedido) + '</b><div style="color:#555">' + esc(j.cliente) + '</div></div><span class="tag ' + esc(j.status) + '">' + esc(ROTULO[j.status] || j.status) + '</span></div>';
-  if (j.retirada) h += '<div class="aviso info" style="margin-top:10px">Retirada na loja. Não tem etiqueta dos Correios.</div>';
-  if (!j.retirada) {
+  if (j.retirada && !j.tem_etiqueta) h += '<div class="aviso info" style="margin-top:10px">Retirada na loja. Não tem etiqueta dos Correios.</div>';
+  if (!j.retirada || j.tem_etiqueta) {
     if (j.tem_etiqueta) { var eu = API.replace("separacao-site","separacao-etiqueta") + '?p=' + encodeURIComponent(j.pedido) + '&t=' + encodeURIComponent(TOKEN); h += '<a class="btn c-etiqueta" style="display:block;text-align:center;text-decoration:none;margin-top:12px" target="_blank" rel="noopener" href="' + eu + '">Imprimir etiqueta dos Correios</a>'; }
     else h += '<div class="dica" style="margin-top:10px">A etiqueta ainda não está disponível.</div>';
   }
