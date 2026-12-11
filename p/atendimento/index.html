@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Atendimento SP Grifes</title>
-<meta name="build" content="20261211d">
+<meta name="build" content="20261211f">
 <meta name="theme-color" content="#e10600">
 <link rel="icon" href="../separacao/icone.png"><link rel="apple-touch-icon" href="../separacao/icone.png">
 <style>
@@ -75,16 +75,29 @@ header button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:
 .m.resumo{align-self:center;max-width:94%;background:#fff3b0;border:2px solid #e0b400;color:#3b2f00;font-size:15px;line-height:1.45}
 .m.resumo b{display:block;margin-bottom:4px;color:#7a5a00}
 .m.resumo button{margin-top:6px;background:#fff;border:1px solid #e0b400;border-radius:12px;padding:5px 10px;font-size:13px;color:#7a5a00}
+.item.res .dot{background:#1a9b3c}.item.res{opacity:.75}
+.item.sel{background:#f0f2f5}
+#vz2{display:none}
+@media (min-width:1000px) and (pointer:fine){
+#app.split{max-width:none;display:grid;grid-template-columns:400px 1fr;grid-template-rows:auto minmax(0,1fr)}
+#app.split header{grid-column:1/3}
+#app.split #login{grid-column:1/3}
+#app.split #home{grid-column:1;grid-row:2;border-right:1px solid #ddd;min-height:0}
+#app.split #chat,#app.split #vz2{grid-column:2;grid-row:2;min-height:0}
+#app.split #voltar{display:none}
+#app.split #vz2{align-items:center;justify-content:center;color:#777;background:#efeae2;font-size:18px}
+}
 </style></head><body>
 <div id="app">
 <header><h1>Atendimento SP Grifes</h1><span class="badge" id="cont" style="display:none">0</span><button id="som" style="display:none">Som: ligado</button><button id="sair" style="display:none">Sair</button></header>
 <div id="login"><h2>Entrar</h2><label>Seu nome</label><input id="n" autocomplete="username"><label>Sua senha</label><input id="s" type="password" autocomplete="current-password"><button id="go">Entrar</button><div id="err"></div></div>
 <div id="home" style="display:none;flex:1;flex-direction:column;min-height:0">
 <div class="busca"><input id="q" type="search" placeholder="Buscar: nº do pedido, nome, telefone ou o que foi dito" autocomplete="off" enterkeyhint="search"></div>
-<div class="tabs" id="tabs"><button data-f="pendente" class="on">Esperando <span id="c1"></span></button><button data-f="humano">Atendendo</button><button data-f="todas">Todas</button></div>
+<div class="tabs" id="tabs"><button data-f="pendente" class="on">Esperando <span id="c1"></span></button><button data-f="humano">Atendendo</button><button data-f="resolvido">Resolvidos <span id="c3"></span></button><button data-f="todas">Todas</button></div>
 <div id="lista"></div></div>
+<div id="vz2">Escolha uma conversa na lista ao lado</div>
 <div id="chat">
-<div class="ch-h"><button id="voltar">&larr;</button><div class="t"><b id="chn"></b><small id="chs"></small></div><button id="assumir" class="pri">Assumir</button><button id="devolver">Devolver p/ Eva</button></div>
+<div class="ch-h"><button id="voltar">&larr;</button><div class="t"><b id="chn"></b><small id="chs"></small></div><button id="assumir" class="pri">Assumir</button><button id="devolver">Devolver p/ Eva</button><button id="resolver" style="background:#1a9b3c;color:#fff;border:0;border-radius:14px;padding:6px 10px">&#9989; Resolvido</button></div>
 <div id="aviso"></div><div id="reab" style="display:none;padding:8px 12px;background:#fff7e0;border-bottom:1px solid #eee"><b>Passou de 24 horas.</b> Para falar de novo com o cliente, mande a mensagem de reabertura. Quando ele responder, você já pode escrever livremente.<br><button id="reabrir" class="pri" style="margin-top:6px;width:100%">Reabrir conversa (passou de 24 h)</button></div><div id="msgs"></div>
 <div class="env"><div id="rpl"></div><textarea id="txt" rows="1" placeholder="Escreva a resposta (Enter envia, Shift+Enter pula linha)"></textarea><button id="rp" class="mic" title="Mensagens prontas (ou digite /)">&#9889;</button><button id="mic" class="mic" title="Gravar áudio">&#127908;</button><button id="env">Enviar</button></div>
 <div id="gra"><span class="pt"></span><b id="gt">0:00</b><button class="can" id="gcan">Cancelar</button><button class="ok" id="gok">Enviar áudio</button></div>
@@ -99,7 +112,8 @@ function $(i){return document.getElementById(i)}
 function chamar(a,c,q){return fetch(API+"?a="+a+(q||""),{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify(c||{})}).then(function(r){return r.json().then(function(j){if(r.status===401&&j.erro==="sessao")sair(true);return j})}).catch(function(){return{ok:false,erro:"Sem conexão"}})}
 function bip(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();[0,.25,.5].forEach(function(d,i){var o=AC.createOscillator(),g=AC.createGain();o.frequency.value=i==1?1100:880;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.25,AC.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d+.22);o.start(AC.currentTime+d);o.stop(AC.currentTime+d+.25)})}catch(e){}}
 function sair(s){TOKEN="";try{localStorage.removeItem("pv_t")}catch(e){}if(!s&&!confirm("Sair?"))return;mostrar("login")}
-function mostrar(t){$("login").style.display=t==="login"?"block":"none";$("home").style.display=t==="home"?"flex":"none";$("chat").className=t==="chat"?"on":"";$("sair").style.display=t==="login"?"none":"";$("som").style.display=t==="login"?"none":"";document.title="Atendimento SP Grifes"}
+var SPLIT=false,CUR="login";try{var MQ=window.matchMedia("(min-width:1000px) and (pointer:fine)");SPLIT=MQ.matches;MQ.addListener(function(e){SPLIT=e.matches;mostrar(CUR);if(!SPLIT&&CUR==="home"&&TEL)CUR="chat";desenhar()})}catch(e){}
+function mostrar(t){CUR=t;var sp=SPLIT&&t!=="login";$("app").className=SPLIT?"split":"";$("login").style.display=t==="login"?"block":"none";$("home").style.display=(t==="home"||sp)?"flex":"none";$("vz2").style.display=sp&&t!=="chat"?"flex":"none";$("chat").className=t==="chat"?"on":"";$("sair").style.display=t==="login"?"none":"";$("som").style.display=t==="login"?"none":"";document.title="Atendimento SP Grifes"}
 $("go").onclick=function(){bip();chamar("login",{nome:$("n").value,senha:$("s").value}).then(function(j){if(!j.ok){$("err").textContent=j.erro||"Erro";return}TOKEN=j.token;NOME=j.nome;try{localStorage.setItem("pv_t",TOKEN);localStorage.setItem("pv_n",NOME)}catch(e){}iniciar()})};
 $("sair").onclick=function(){sair(false)};
 $("som").onclick=function(){SOM=!SOM;try{localStorage.setItem("pv_som",SOM?"1":"0")}catch(e){}$("som").textContent="Som: "+(SOM?"ligado":"desligado");if(SOM)bip()};
@@ -107,11 +121,12 @@ document.querySelectorAll(".tabs button").forEach(function(b){b.onclick=function
 function esc(t){return String(t==null?"":t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function fmt(t){if(!t)return"";var d=new Date(t),h=new Date();var hh=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);return d.toDateString()===h.toDateString()?hh:("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2)+" "+hh}
 function nomeDe(c){return c.nome||("+"+c.telefone)}
-function desenhar(){var bus=RES!==null;$("tabs").style.display=bus?"none":"";
-var l=bus?RES:CONV.filter(function(c){return FILTRO==="todas"||c.estado===FILTRO});
+function cat(c){if(c.resolvido_em){if(c.ultima_cliente_em&&new Date(c.ultima_cliente_em)>new Date(c.resolvido_em))return"pendente";return"resolvido"}return c.estado}
+function desenhar(){var bus=RES!==null;var hj=new Date().toDateString(),nr=CONV.filter(function(c){return cat(c)==="resolvido"&&new Date(c.resolvido_em).toDateString()===hj}).length;$("c3").textContent=nr?"("+nr+" hoje)":"";$("tabs").style.display=bus?"none":"";
+var l=bus?RES:CONV.filter(function(c){return FILTRO==="todas"||cat(c)===FILTRO});
 var topo=bus?'<div class="ctab">'+(l.length?l.length+" conversa(s) com \u201c"+esc(BUSCA)+"\u201d":"")+'</div>':"";
-$("lista").innerHTML=l.length?topo+l.map(function(c){var k=c.estado==="pendente"?"pend":c.estado==="humano"?"hum":"eva";
-return '<div class="item '+k+'" data-t="'+c.telefone+'"><div class="dot"></div><div class="c"><b>'+esc(nomeDe(c))+'</b> <small>'+fmt(c.ultima_em)+(c.pedido?" \u00b7 pedido "+esc(c.pedido):"")+(c.estado==="humano"&&c.assumido_por?" \u00b7 "+esc(c.assumido_por):"")+'</small>'+(bus&&c.achou?'<div class="ach">\ud83d\udd0e '+esc(c.achou)+'</div>':'')+(c.motivo&&c.estado!=="eva"?'<div class="mot">'+esc(c.motivo)+'</div>':'')+'<p>'+esc(c.ultima_msg||"")+'</p></div>'+(c.nao_lidas>0?'<span class="nl">'+c.nao_lidas+'</span>':'')+'</div>'}).join(""):'<div class="vazio">'+(bus?"Nada encontrado para \u201c"+esc(BUSCA)+"\u201d.":FILTRO==="pendente"?"Ningu\u00e9m esperando. \ud83c\udf89":"Nada aqui.")+'</div>';
+$("lista").innerHTML=l.length?topo+l.map(function(c){var ct=cat(c),k=ct==="resolvido"?"res":ct==="pendente"?"pend":ct==="humano"?"hum":"eva";
+return '<div class="item '+k+(c.telefone===TEL?' sel':'')+'" data-t="'+c.telefone+'"><div class="dot"></div><div class="c"><b>'+esc(nomeDe(c))+'</b> <small>'+fmt(c.ultima_em)+(c.pedido?" \u00b7 pedido "+esc(c.pedido):"")+(c.estado==="humano"&&c.assumido_por?" \u00b7 "+esc(c.assumido_por):"")+'</small>'+(bus&&c.achou?'<div class="ach">\ud83d\udd0e '+esc(c.achou)+'</div>':'')+(c.motivo&&c.estado!=="eva"?'<div class="mot">'+esc(c.motivo)+'</div>':'')+'<p>'+esc(c.ultima_msg||"")+'</p></div>'+(c.nao_lidas>0?'<span class="nl">'+c.nao_lidas+'</span>':'')+'</div>'}).join(""):'<div class="vazio">'+(bus?"Nada encontrado para \u201c"+esc(BUSCA)+"\u201d.":FILTRO==="pendente"?"Ningu\u00e9m esperando. \ud83c\udf89":FILTRO==="resolvido"?"Nenhum caso resolvido ainda.":"Nada aqui.")+'</div>';
 document.querySelectorAll(".item").forEach(function(e){e.onclick=function(){abrir(e.getAttribute("data-t"))}})}
 function buscar(){var q=$("q").value.trim();BUSCA=q;if(q.length<2){RES=null;desenhar();return}
 $("lista").innerHTML='<div class="vazio">Buscando\u2026</div>';
@@ -122,13 +137,13 @@ if(ULT_PEND>=0&&(p>ULT_PEND||CONV.some(function(c){return c.estado!=="eva"&&c.na
 if(ULT_PEND>=0&&tot>(window._TOT||0)&&SOM&&p<=ULT_PEND)bip();
 window._TOT=tot;ULT_PEND=p;
 $("cont").style.display=p?"":"none";$("cont").textContent=p;$("c1").textContent=p?"("+p+")":"";document.title=(p?"("+p+") ":"")+"Atendimento SP Grifes";
-if(!TEL)desenhar();else if(TEL)recarregar(true)})}
+if(!TEL||SPLIT)desenhar();if(TEL)recarregar(true)})}
 $("q").oninput=function(){clearTimeout(TB);TB=setTimeout(buscar,350)};
 $("q").onsearch=function(){buscar()};
-function abrir(t){TEL=t;mostrar("chat");recarregar(false);pegarResumo(false)}
+function abrir(t){TEL=t;mostrar("chat");recarregar(false);pegarResumo(false);if(SPLIT)desenhar()}
 var ULT_MSG=0;
 function recarregar(quieto){chamar("mensagens",{tel:TEL}).then(function(j){if(!j.ok)return;var c=j.conversa||{};$("chn").textContent=nomeDe(c);CNOME=c.nome?String(c.nome).trim().split(/\s+/)[0]:"tudo bem";$("chs").textContent="+"+TEL+(c.pedido?" · pedido "+c.pedido:"")+(c.estado==="humano"?" · "+(c.assumido_por||"atendendo"):c.estado==="pendente"?" · esperando pessoa":" · Eva atendendo");
-$("assumir").style.display=c.estado==="humano"?"none":"";$("devolver").style.display=c.estado==="eva"?"none":"";
+var rz=cat(c)==="resolvido";$("resolver").style.display=c.estado==="eva"&&!c.resolvido_em?"none":"";$("resolver").innerHTML=rz?"&#8617; Reabrir caso":"&#9989; Resolvido";$("resolver").setAttribute("data-rz",rz?"1":"");$("assumir").style.display=c.estado==="humano"?"none":"";$("devolver").style.display=c.estado==="eva"?"none":"";
 $("reab").style.display=j.janela_24h?"none":"block";$("aviso").style.display=(!j.janela_24h||c.motivo)?"block":"none";$("aviso").textContent=!j.janela_24h?"Passaram 24 h desde a última mensagem do cliente: use o botão Reabrir conversa.":("Motivo: "+c.motivo);
 var n=j.mensagens.length,ult=n?j.mensagens[n-1].id:0;if(quieto&&ult===ULT_MSG)return;ULT_MSG=ult;
 var box=$("msgs"),fim=box.scrollHeight-box.scrollTop-box.clientHeight<80;
@@ -139,6 +154,11 @@ function cardResumo(ultPapel){if(RESUMO.tel!==TEL||ultPapel==="atendente")return
 function pegarResumo(forcar){var t=TEL;RESUMO={tel:t,txt:RESUMO.tel===t?RESUMO.txt:"",carr:true};recarregar(false);chamar2("resumo",{tel:t,forcar:!!forcar}).then(function(j){if(TEL!==t)return;RESUMO={tel:t,txt:j.ok?j.resumo:"Não consegui preparar o resumo agora.",carr:false};ULT_MSG=0;recarregar(false)})}
 $("voltar").onclick=function(){TEL="";ULT_MSG=0;mostrar("home");atualizar()};
 $("assumir").onclick=function(){var b=$("assumir");b.style.display="none";$("devolver").style.display="";$("chs").textContent="+"+TEL+" · você está atendendo ("+NOME+")";chamar("assumir",{tel:TEL}).then(function(j){if(!j.ok){b.style.display="";$("devolver").style.display="none";alert(j.erro||"Não consegui assumir. Tente de novo.");return}recarregar(true)})};
+$("resolver").onclick=function(){var t=TEL,des=$("resolver").getAttribute("data-rz")==="1";var it=CONV.filter(function(c){return c.telefone===t})[0];var antes=it?it.resolvido_em:null;
+ if(it)it.resolvido_em=des?null:new Date().toISOString();
+ if(!des){TEL="";ULT_MSG=0;mostrar("home")}else{recarregar(false)}
+ desenhar();
+ chamar2("resolver",{tel:t,desfazer:des}).then(function(j){if(!j.ok){if(it)it.resolvido_em=antes;alert(j.erro||"N\u00e3o consegui salvar. Tente de novo.");desenhar();return}atualizar()})};
 $("devolver").onclick=function(){if(!confirm("Devolver a conversa para a Eva?"))return;chamar("devolver",{tel:TEL}).then(function(){TEL="";mostrar("home");atualizar()})};
 function reabrirConv(){if(!confirm("Mandar a mensagem de reabertura para este cliente?"))return;$("reabrir").disabled=true;chamar("reabrir",{tel:TEL}).then(function(j){$("reabrir").disabled=false;if(!j.ok){alert(j.erro||"Erro ao reabrir");return}alert("Mensagem enviada. Quando o cliente responder, você já pode escrever.");recarregar(false)})}
 function enviar(){var t=$("txt").value.trim();if(!t)return;$("env").disabled=true;chamar("enviar",{tel:TEL,texto:t}).then(function(j){$("env").disabled=false;if(!j.ok){alert(j.erro||"Erro ao enviar");return}$("txt").value="";recarregar(false)})}
