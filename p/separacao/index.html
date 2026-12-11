@@ -333,7 +333,10 @@ function pintarLista(j){
   h += '<div class="busca" style="display:flex;gap:16px;margin-bottom:12px;flex-wrap:wrap"><div style="display:flex;gap:6px;flex:1 1 220px"><input id="lqn" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="search" autocomplete="off" placeholder="Nº do pedido" value="' + esc(LQN) + '" style="flex:1;min-width:0;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #d9b44a;border-radius:12px">' + lupa("n") + '</div><div style="display:flex;gap:6px;flex:1 1 220px"><input id="lq" type="text" inputmode="text" enterkeyhint="search" autocapitalize="none" autocomplete="off" placeholder="Nome do cliente" value="' + esc(LQ) + '" style="flex:1;min-width:0;box-sizing:border-box;font-size:18px;padding:14px;border:2px solid #d9b44a;border-radius:12px">' + lupa("q") + '</div></div>';
   h += '</div>';
   if (top.length) { h += faixa('No topo até despachar (' + top.length + ')', '#4338ca'); top.forEach(function(p){ h += linha(p); }); }
-  if (atr.length) h += blocoAtrasados(atr);
+  /* 11/12/2026 (Fábio): pago e AINDA NÃO SEPARADO tem prioridade sobre "falta postar": vem em destaque, aberto, ANTES; os já separados ficam na aba recolhida */
+  var atrF = atr.filter(function(p){ return !(p.alerta && p.alerta.separado); }), atrS = atr.filter(function(p){ return p.alerta && p.alerta.separado; });
+  if (atrF.length) h += blocoFaltaSep(atrF);
+  if (atrS.length) h += blocoAtrasados(atrS);
   if (fal.length) { h += faixa('Faltou peça (' + fal.length + ')', '#b45309'); fal.forEach(function(p){ h += linha(p); }); }
   h += faixa('Para separar (' + pen.length + ')', '#111');
   if (!pen.length) h += '<div class="vazio">' + ((LQ.trim() || LQN.trim()) ? 'Nenhum pedido encontrado nesta lista.' : 'Nenhum pedido esperando. Bom trabalho!') + '</div>';
@@ -455,6 +458,21 @@ function blocoAcomp(l){
     x.forEach(function(r){ h += '<div data-p="' + esc(r.pedido) + '" style="background:#fff;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:16px"><b>#' + esc(r.pedido) + '</b> ' + esc(r.cliente || "") + '<div style="font-size:14px;color:#666">' + (r.pago ? 'pago ' + esc(r.pago) : '') + (r.codigo ? ' · ' + esc(r.codigo) : '') + '</div>' + (r.codigo && (r.situacao === 'nao_postado' || r.situacao === 'etiqueta_expirada' || r.situacao === 'etiqueta_recente') ? etqBtn(r.pedido) : '') + '</div>'; });
   });
   return h + '</details>';
+}
+function blocoFaltaSep(l){
+  var h = faixa('🚨 PAGOS E AINDA NÃO SEPARADOS — SEPARAR PRIMEIRO (' + l.length + ')', '#b91c1c');
+  h += '<div class="aviso-atr" style="color:#7a0000;font-size:15px;font-weight:700;padding:4px 4px 10px">Pedidos de dias atrás sem registro de separação no Play. Confira primeiro na prateleira se o pacote já não está separado. Se não estiver, toque em "Ver o pedido" e separe.</div>';
+  h += '<div class="atr" style="border:0;background:transparent;margin:0"><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px 16px;align-items:start">';
+  l.forEach(function(p){
+    var a = p.alerta || {};
+    h += '<div class="atr-item" style="margin:0;border:2px solid #b91c1c"><b>#' + esc(p.pedido) + '</b><span class="c">' + esc(p.cliente || "") + '</span>' +
+      '<span class="d">Etiqueta de ' + esc(a.etiqueta || "") + (Number(a.dias) >= 1 ? ' · há ' + esc(a.dias) + ' dia' + (Number(a.dias) === 1 ? '' : 's') + ' sem postar' : ' · ainda não postada') + '</span>' +
+      (p.compra ? '<span class="s">Comprou em <b>' + esc(p.compra) + '</b></span>' : '') +
+      (a.codigo ? '<span class="s">Rastreio: <b style="font-size:14px">' + esc(a.codigo) + '</b></span>' : '') +
+      '<button class="btn c-abrir" data-p="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0">Ver o pedido (o que separar)</button>' +
+      '<button class="btn c-jasep" data-ja="' + esc(p.pedido) + '" style="display:block;width:100%;margin:8px 0 0">Já está separado e etiquetado</button></div>';
+  });
+  return h + '</div></div>';
 }
 function blocoAtrasados(l){
   var jaSep = l.filter(function(p){ return p.alerta && p.alerta.separado; });
