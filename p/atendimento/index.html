@@ -233,6 +233,22 @@ function rpForm(r){
  $("rpc").onclick=function(){rpLista("")};
  $("rps").onclick=function(){var a=$("rpa").value.trim(),t=$("rpt").value.trim();if(!a||!t){alert("Preencha o atalho e a mensagem.");return}$("rps").disabled=true;chamar2("salvar",{id:RPEDIT,atalho:a,texto:t}).then(function(j){if(!j.ok){$("rps").disabled=false;alert(j.erro||"Erro ao salvar");return}rpCarregar(function(){rpLista("")})})};
  if(r)$("rpd").onclick=function(){if(!confirm("Apagar esta mensagem pronta?"))return;chamar2("apagar",{id:RPEDIT}).then(function(){rpCarregar(function(){rpLista("")})})}}
+
+/* 11/12/2026: colar imagem (Ctrl+V) na conversa, com pré-visualização antes de enviar */
+function imgPrep(file){return new Promise(function(ok,no){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){var m=1600,w=im.width,h=im.height,k=Math.min(1,m/Math.max(w,h)),cv=document.createElement("canvas");cv.width=Math.round(w*k);cv.height=Math.round(h*k);var x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);var d=cv.toDataURL("image/jpeg",0.85);ok(d)};im.onerror=function(){URL.revokeObjectURL(u);no()};im.src=u})}
+function imgFechar(){var e=document.getElementById("imgov");if(e)e.parentNode.removeChild(e)}
+function imgMostrar(dataUrl){
+ imgFechar();var o=document.createElement("div");o.id="imgov";o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+ o.innerHTML='<div style="background:#fff;border-radius:14px;padding:14px;max-width:520px;width:100%;max-height:92vh;display:flex;flex-direction:column;gap:10px"><b style="font-size:17px">Enviar esta imagem para o cliente?</b><img src="'+dataUrl+'" style="max-width:100%;max-height:50vh;object-fit:contain;border-radius:8px;align-self:center"><input id="imgleg" placeholder="Legenda (opcional)" style="font-size:16px;padding:10px;border:1px solid #ccc;border-radius:8px"><div style="display:flex;gap:8px"><button id="imgno" style="flex:1;padding:12px;font-size:16px;border:0;border-radius:10px;background:#e5e5e5">Cancelar</button><button id="imgok" style="flex:2;padding:12px;font-size:16px;font-weight:700;border:0;border-radius:10px;background:#e10600;color:#fff">Enviar imagem</button></div></div>';
+ document.body.appendChild(o);$("imgno").onclick=imgFechar;
+ $("imgok").onclick=function(){var b=$("imgok");b.disabled=true;b.textContent="Enviando...";
+  fetch(API.replace("pv-painel","pv-imagem"),{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify({tel:TEL,b64:dataUrl.split(",")[1],legenda:$("imgleg").value})}).then(function(r){return r.json()}).catch(function(){return{ok:false,erro:"Sem conexão"}}).then(function(j){if(!j.ok){b.disabled=false;b.textContent="Enviar imagem";alert(j.erro||"Erro ao enviar a imagem");return}imgFechar();recarregar(false)})}
+}
+document.addEventListener("paste",function(e){
+ if(!TEL||CUR==="login")return;
+ var its=(e.clipboardData&&e.clipboardData.items)||[];
+ for(var i=0;i<its.length;i++){if(its[i].kind==="file"&&/^image\//.test(its[i].type)){var f=its[i].getAsFile();if(f){e.preventDefault();imgPrep(f).then(imgMostrar).catch(function(){alert("Não consegui ler a imagem.")})}return}}
+});
 $("rp").onclick=function(){if($("rpl").style.display==="block"){rpFechar();return}rpCarregar(function(){rpLista("")})};
 $("txt").addEventListener("input",function(){var v=$("txt").value;if(v.charAt(0)==="/"&&v.indexOf(" ")<0&&v.indexOf("\n")<0){if(!RESP.length)rpCarregar(function(){rpLista(v.slice(1))});else rpLista(v.slice(1))}else if($("rpl").style.display==="block"&&!$("rpa")){rpFechar()}});
 $("txt").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey){var v=$("txt").value;if(v.charAt(0)==="/"&&v.indexOf(" ")<0){var f=v.slice(1).toLowerCase(),m=RESP.filter(function(r){return r.atalho.indexOf(f)===0});if(m.length){e.preventDefault();e.stopImmediatePropagation();rpUsar(m[0])}}}},true);
