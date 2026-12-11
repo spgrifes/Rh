@@ -403,7 +403,7 @@ function caixaAcomp(){
 }
 function ligaAcomp(){
   var an = document.getElementById("aqn"), aq = document.getElementById("aq"); if (!an || !aq) return;
-  var go = function(k){ if (k === "n") { AN = an.value.replace(/\D/g, ""); AQ = ""; } else { AQ = aq.value; AN = ""; } pintarAcomp(); };
+  var go = function(k){ if (k === "n") { AN = an.value.replace(/\D/g, ""); AQ = ""; } else { AQ = aq.value; AN = ""; } if (document.activeElement) document.activeElement.blur(); pintarAcomp(); };
   an.oninput = function(){ var v = an.value.replace(/\D/g, ""); if (an.value !== v) an.value = v; if (!v && AN) go("n"); };
   aq.oninput = function(){ if (!aq.value.trim() && AQ) go("q"); };
   an.onkeydown = function(e){ if (e.key === "Enter") go("n"); };
@@ -411,6 +411,8 @@ function ligaAcomp(){
   Array.prototype.forEach.call(app.querySelectorAll("[data-alupa]"), function(b){ b.onclick = function(){ go(b.getAttribute("data-alupa")); }; });
 }
 function pintarAcomp(){
+  /* 11/12/2026: enquanto a pessoa digita na busca, a tela NÃO é repintada (apagava o número digitado) */
+  var ae = document.activeElement; if (ae && (ae.id === "aq" || ae.id === "aqn")) return;
   var l = acomFiltra((LJ && LJ.acompanhamento) || []);
   var busca = !!(AQ.trim() || AN.trim());
   var h = '<button class="btn c-atualizar" id="avolta" style="margin:0 0 12px">‹ ' + (SUBA ? 'Voltar aos setores' : 'Voltar para a lista') + '</button>';
