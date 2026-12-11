@@ -582,7 +582,11 @@ function avisoRepetido(pedido, j, ja, abrir){
       /* o servidor registra a impressão; aqui já mostramos na tela */
       if (!linhas.some(function(l){ return /Etiqueta impressa/.test(l.txt); })) {
         linhas = linhas.filter(function(l){ return !/Postado nos Correios/.test(l.txt); });
-        linhas.push({ cor: "#c2410c", txt: "Etiqueta impressa por " + (NOME || "você") + " agora" });
+        /* 11/12/2026 (Fábio): a ordem é separado → etiqueta impressa → situação nos Correios; a linha nova entra ANTES de "Os Correios ainda não registraram" */
+        var novaL = { cor: "#c2410c", txt: "Etiqueta impressa por " + (NOME || "você") + " agora" };
+        var posC = -1;
+        linhas.forEach(function(l, n){ if (posC < 0 && /Correios ainda não registraram/.test(l.txt)) posC = n; });
+        if (posC >= 0) linhas.splice(posC, 0, novaL); else linhas.push(novaL);
         proximo = "Levar o pacote aos Correios para postar.";
         setTimeout(pinta, 400);
       }
