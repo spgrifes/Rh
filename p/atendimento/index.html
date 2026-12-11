@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Atendimento SP Grifes</title>
-<meta name="build" content="20261211b">
+<meta name="build" content="20261211c">
 <meta name="theme-color" content="#e10600">
 <link rel="icon" href="../separacao/icone.png"><link rel="apple-touch-icon" href="../separacao/icone.png">
 <style>
@@ -63,6 +63,15 @@ header button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:
 #gra .can{background:#eee;color:#333}#gra .ok{background:#e10600;color:#fff}
 .m audio{width:230px;max-width:100%;display:block;margin-bottom:4px}
 .ctab{padding:8px 14px;font-size:13px;color:#555;background:#fff7e0;border-bottom:1px solid #eee}
+#rpl{display:none;position:absolute;left:0;right:0;bottom:100%;max-height:55vh;overflow:auto;background:#fff;border-top:1px solid #ddd;box-shadow:0 -4px 12px rgba(0,0,0,.12);z-index:5}
+.env{position:relative}
+#rpl .it{padding:10px 12px;border-bottom:1px solid #f0f0f0;display:flex;gap:8px;align-items:center}
+#rpl .it .tx{flex:1;min-width:0;cursor:pointer}#rpl .it b{color:#e10600}#rpl .it small{display:block;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rpl .it button{background:#eee;color:#333;border:0;border-radius:12px;padding:6px 9px;font-size:13px}
+#rpl .nova{padding:10px 12px;background:#fafafa}
+#rpl input,#rpl textarea{width:100%;box-sizing:border-box;border:1px solid #ddd;border-radius:10px;padding:8px;font-size:16px;font-family:inherit;margin-bottom:6px}
+#rpl .bt{display:flex;gap:8px}#rpl .bt button{flex:1;border:0;border-radius:14px;padding:10px;font-size:15px;background:#eee}#rpl .bt .ok{background:#e10600;color:#fff}
+#rpl .vz{padding:12px;color:#777;font-size:14px}
 </style></head><body>
 <div id="app">
 <header><h1>Atendimento SP Grifes</h1><span class="badge" id="cont" style="display:none">0</span><button id="som" style="display:none">Som: ligado</button><button id="sair" style="display:none">Sair</button></header>
@@ -74,10 +83,12 @@ header button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:
 <div id="chat">
 <div class="ch-h"><button id="voltar">&larr;</button><div class="t"><b id="chn"></b><small id="chs"></small></div><button id="assumir" class="pri">Assumir</button><button id="devolver">Devolver p/ Eva</button></div>
 <div id="aviso"></div><div id="reab" style="display:none;padding:8px 12px;background:#fff7e0;border-bottom:1px solid #eee"><b>Passou de 24 horas.</b> Para falar de novo com o cliente, mande a mensagem de reabertura. Quando ele responder, você já pode escrever livremente.<br><button id="reabrir" class="pri" style="margin-top:6px;width:100%">Reabrir conversa (passou de 24 h)</button></div><div id="msgs"></div>
-<div class="env"><textarea id="txt" rows="1" placeholder="Escreva a resposta (Enter envia, Shift+Enter pula linha)"></textarea><button id="mic" class="mic" title="Gravar áudio">&#127908;</button><button id="env">Enviar</button></div>
+<div class="env"><div id="rpl"></div><textarea id="txt" rows="1" placeholder="Escreva a resposta (Enter envia, Shift+Enter pula linha)"></textarea><button id="rp" class="mic" title="Mensagens prontas (ou digite /)">&#9889;</button><button id="mic" class="mic" title="Gravar áudio">&#127908;</button><button id="env">Enviar</button></div>
 <div id="gra"><span class="pt"></span><b id="gt">0:00</b><button class="can" id="gcan">Cancelar</button><button class="ok" id="gok">Enviar áudio</button></div>
 </div></div>
 <script>
+var CNOME="tudo bem",RESP=[],RPEDIT=0;
+var API2="https://cuiqmczhtcrrxafmzmhh.supabase.co/functions/v1/pv-respostas";
 var API="https://cuiqmczhtcrrxafmzmhh.supabase.co/functions/v1/pv-painel";
 var TOKEN="",NOME="",FILTRO="pendente",TEL="",SOM=true,ULT_PEND=-1,CONV=[],AC=null,RES=null,BUSCA="",TB=null;
 try{TOKEN=localStorage.getItem("pv_t")||"";NOME=localStorage.getItem("pv_n")||"";SOM=localStorage.getItem("pv_som")!=="0"}catch(e){}
@@ -113,7 +124,7 @@ $("q").oninput=function(){clearTimeout(TB);TB=setTimeout(buscar,350)};
 $("q").onsearch=function(){buscar()};
 function abrir(t){TEL=t;mostrar("chat");recarregar(false)}
 var ULT_MSG=0;
-function recarregar(quieto){chamar("mensagens",{tel:TEL}).then(function(j){if(!j.ok)return;var c=j.conversa||{};$("chn").textContent=nomeDe(c);$("chs").textContent="+"+TEL+(c.pedido?" · pedido "+c.pedido:"")+(c.estado==="humano"?" · "+(c.assumido_por||"atendendo"):c.estado==="pendente"?" · esperando pessoa":" · Eva atendendo");
+function recarregar(quieto){chamar("mensagens",{tel:TEL}).then(function(j){if(!j.ok)return;var c=j.conversa||{};$("chn").textContent=nomeDe(c);CNOME=c.nome?String(c.nome).trim().split(/\s+/)[0]:"tudo bem";$("chs").textContent="+"+TEL+(c.pedido?" · pedido "+c.pedido:"")+(c.estado==="humano"?" · "+(c.assumido_por||"atendendo"):c.estado==="pendente"?" · esperando pessoa":" · Eva atendendo");
 $("assumir").style.display=c.estado==="humano"?"none":"";$("devolver").style.display=c.estado==="eva"?"none":"";
 $("reab").style.display=j.janela_24h?"none":"block";$("aviso").style.display=(!j.janela_24h||c.motivo)?"block":"none";$("aviso").textContent=!j.janela_24h?"Passaram 24 h desde a última mensagem do cliente: use o botão Reabrir conversa.":("Motivo: "+c.motivo);
 var n=j.mensagens.length,ult=n?j.mensagens[n-1].id:0;if(quieto&&ult===ULT_MSG)return;ULT_MSG=ult;
@@ -121,7 +132,7 @@ var box=$("msgs"),fim=box.scrollHeight-box.scrollTop-box.clientHeight<80;
 box.innerHTML=j.mensagens.map(function(m){return '<div class="m '+m.papel+'">'+(m.midia_url?(/\.(mp3|ogg|m4a|webm|wav)(\?|$)/i.test(m.midia_url)?'<audio controls preload="none" src="'+esc(m.midia_url)+'"></audio>':'<a href="'+esc(m.midia_url)+'" target="_blank"><img src="'+esc(m.midia_url)+'"></a>'):'')+esc(m.texto)+'<small>'+(m.papel==="eva"?"Eva":m.papel==="nota"?"Anotação da Eva":m.papel==="atendente"?esc(m.autor||"Equipe"):"Cliente")+" · "+fmt(m.criado_em)+'</small></div>'}).join("");
 if(!quieto||fim)box.scrollTop=box.scrollHeight})}
 $("voltar").onclick=function(){TEL="";ULT_MSG=0;mostrar("home");atualizar()};
-$("assumir").onclick=function(){chamar("assumir",{tel:TEL}).then(function(){recarregar(false)})};
+$("assumir").onclick=function(){var b=$("assumir");b.style.display="none";$("devolver").style.display="";$("chs").textContent="+"+TEL+" · você está atendendo ("+NOME+")";chamar("assumir",{tel:TEL}).then(function(j){if(!j.ok){b.style.display="";$("devolver").style.display="none";alert(j.erro||"Não consegui assumir. Tente de novo.");return}recarregar(true)})};
 $("devolver").onclick=function(){if(!confirm("Devolver a conversa para a Eva?"))return;chamar("devolver",{tel:TEL}).then(function(){TEL="";mostrar("home");atualizar()})};
 function reabrirConv(){if(!confirm("Mandar a mensagem de reabertura para este cliente?"))return;$("reabrir").disabled=true;chamar("reabrir",{tel:TEL}).then(function(j){$("reabrir").disabled=false;if(!j.ok){alert(j.erro||"Erro ao reabrir");return}alert("Mensagem enviada. Quando o cliente responder, você já pode escrever.");recarregar(false)})}
 function enviar(){var t=$("txt").value.trim();if(!t)return;$("env").disabled=true;chamar("enviar",{tel:TEL,texto:t}).then(function(j){$("env").disabled=false;if(!j.ok){alert(j.erro||"Erro ao enviar");return}$("txt").value="";recarregar(false)})}
@@ -171,6 +182,34 @@ $("txt").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey&
 $("reabrir").onclick=reabrirConv;
 
 // auto-atualização: se sair versão nova da página, recarrega sozinha (sem gravar áudio nem texto digitado)
+
+function chamar2(a,c){return fetch(API2+"?a="+a,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+TOKEN},body:JSON.stringify(c||{})}).then(function(r){return r.json()}).catch(function(){return{ok:false,erro:"Sem conexão"}})}
+function esc2(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function rpCarregar(cb){chamar2("lista").then(function(j){if(j.ok)RESP=j.respostas||[];if(cb)cb()})}
+function rpFechar(){$("rpl").style.display="none";$("rpl").innerHTML=""}
+function rpUsar(r){$("txt").value=r.texto.replace(/\{nome\}/g,CNOME);rpFechar();$("txt").focus();var t=$("txt");t.style.height="auto";t.style.height=Math.min(120,t.scrollHeight)+"px"}
+function rpLista(filtro){
+ var f=(filtro||"").toLowerCase(),box=$("rpl"),h="";
+ var l=RESP.filter(function(r){return !f||r.atalho.indexOf(f)===0||r.atalho.indexOf(f)>=0});
+ l.forEach(function(r){h+='<div class="it"><div class="tx" data-u="'+r.id+'"><b>/'+esc2(r.atalho)+'</b><small>'+esc2(r.texto)+'</small></div><button data-e="'+r.id+'">Editar</button></div>'});
+ if(!l.length)h+='<div class="vz">'+(RESP.length?"Nenhuma com esse atalho.":"Ainda não tem mensagem pronta.")+'</div>';
+ h+='<div class="it"><button data-n="1" style="flex:1;background:#e10600;color:#fff;padding:11px">+ Nova mensagem pronta</button><button data-x="1">Fechar</button></div>';
+ box.innerHTML=h;box.style.display="block";
+ box.onclick=function(e){var t=e.target,u=t.closest("[data-u]");
+  if(t.dataset.x){rpFechar();return}
+  if(t.dataset.n){rpForm(null);return}
+  if(t.dataset.e){rpForm(RESP.filter(function(r){return String(r.id)===t.dataset.e})[0]);return}
+  if(u){rpUsar(RESP.filter(function(r){return String(r.id)===u.dataset.u})[0])}}}
+function rpForm(r){
+ RPEDIT=r?r.id:0;var box=$("rpl");
+ var tx=$("txt").value.trim();
+ box.innerHTML='<div class="nova"><b>'+(r?"Editar":"Nova")+' mensagem pronta</b><input id="rpa" placeholder="Atalho (ex.: rastreio)" value="'+(r?esc2(r.atalho):"")+'" autocapitalize="none"><textarea id="rpt" rows="4" placeholder="Escreva a mensagem. Use {nome} onde entra o nome do cliente.">'+esc2(r?r.texto:tx)+'</textarea><div class="bt">'+(r?'<button id="rpd">Apagar</button>':"")+'<button id="rpc">Voltar</button><button class="ok" id="rps">Salvar</button></div></div>';
+ $("rpc").onclick=function(){rpLista("")};
+ $("rps").onclick=function(){var a=$("rpa").value.trim(),t=$("rpt").value.trim();if(!a||!t){alert("Preencha o atalho e a mensagem.");return}$("rps").disabled=true;chamar2("salvar",{id:RPEDIT,atalho:a,texto:t}).then(function(j){if(!j.ok){$("rps").disabled=false;alert(j.erro||"Erro ao salvar");return}rpCarregar(function(){rpLista("")})})};
+ if(r)$("rpd").onclick=function(){if(!confirm("Apagar esta mensagem pronta?"))return;chamar2("apagar",{id:RPEDIT}).then(function(){rpCarregar(function(){rpLista("")})})}}
+$("rp").onclick=function(){if($("rpl").style.display==="block"){rpFechar();return}rpCarregar(function(){rpLista("")})};
+$("txt").addEventListener("input",function(){var v=$("txt").value;if(v.charAt(0)==="/"&&v.indexOf(" ")<0&&v.indexOf("\n")<0){if(!RESP.length)rpCarregar(function(){rpLista(v.slice(1))});else rpLista(v.slice(1))}else if($("rpl").style.display==="block"&&!$("rpa")){rpFechar()}});
+$("txt").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey){var v=$("txt").value;if(v.charAt(0)==="/"&&v.indexOf(" ")<0){var f=v.slice(1).toLowerCase(),m=RESP.filter(function(r){return r.atalho.indexOf(f)===0});if(m.length){e.preventDefault();e.stopImmediatePropagation();rpUsar(m[0])}}}},true);
 setInterval(function(){fetch(location.pathname+"?_="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(h){var m=h.match(/name="build" content="([^"]+)"/);if(m&&m[1]!==document.querySelector('meta[name=build]').content&&!(GR&&GR.state==="recording")&&!$("txt").value){location.reload()}}).catch(function(){})},60000);
 function iniciar(){$("som").textContent="Som: "+(SOM?"ligado":"desligado");mostrar("home");atualizar()}
 setInterval(atualizar,4000);
