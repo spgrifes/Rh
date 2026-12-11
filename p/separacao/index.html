@@ -475,21 +475,43 @@ function telaPedido(pedido){
 /* ---------- aviso vermelho: pedido que já foi separado (a equipe não precisa decorar nada) ---------- */
 var LIBERADO = {};
 function avisoRepetido(pedido, j, ja, abrir){
-  var tit, txt;
-  if (ja.tipo === "play") {
-    tit = "ESTE PEDIDO JÁ FOI SEPARADO";
-    txt = (ja.manual ? (ja.por ? esc(ja.por) + ' confirmou' : 'A equipe confirmou') + ' que ele já estava separado e etiquetado' : 'Separado por <b>' + esc(ja.por || "alguém da equipe") + '</b>') + (ja.quando ? ' ' + esc(ja.quando) : '') + '. Não separe de novo. Falta só postar.';
-  } else if (ja.tipo === "postado") {
-    tit = "ESTE PEDIDO JÁ FOI POSTADO";
-    txt = 'Ele já saiu daqui. Não separe de novo.';
-  } else {
-    tit = "O SITE JÁ MOSTRA OUTRA SITUAÇÃO";
-    txt = 'No site este pedido está como <b>' + esc(ja.site || "") + '</b>. Ele provavelmente já foi separado. Não separe de novo.';
+  /* 11/12/2026 (Fábio): tela do pedido já separado = número e nome em cima, histórico em linhas coloridas e o PRÓXIMO PASSO */
+  var hist = ja.hist || null;
+  var urlEtq = API.replace("separacao-site","separacao-etiqueta") + '?p=' + encodeURIComponent(pedido) + '&t=' + encodeURIComponent(TOKEN);
+  var podeEtq = !!(j.tem_etiqueta && !j.retirada && ja.tipo !== "postado" && !(hist && /Postado nos Correios/.test(JSON.stringify(hist.linhas))));
+  var linhas = hist ? hist.linhas.slice() : [];
+  var proximo = hist ? hist.proximo : "";
+  if (!hist) {
+    var t1 = ja.tipo === "play" ? ((ja.manual ? (ja.por ? ja.por + ' confirmou' : 'A equipe confirmou') + ' que ele já estava separado' : 'Separado por ' + (ja.por || "alguém da equipe")) + (ja.quando ? ' ' + ja.quando : '')) : ja.tipo === "postado" ? "Pedido já postado" : ('No site este pedido está como ' + (ja.site || ""));
+    linhas = [{ cor: "#15803d", txt: t1 }];
+    proximo = ja.tipo === "play" ? "Falta só postar." : "Não separe de novo.";
   }
-  app.innerHTML = '<button class="voltar" id="v">← Voltar</button><div class="repetido"><div class="rep-t">⛔ ' + tit + '</div><div class="rep-n">#' + esc(pedido) + ' · ' + esc(j.cliente || "") + '</div><div class="rep-x">' + txt + '</div></div>' + ((j.tem_etiqueta && !j.retirada && ja.tipo !== "postado") ? '<a class="btn c-etiqueta" style="display:block;text-align:center;text-decoration:none;margin:0 0 10px" target="_blank" rel="noopener" href="' + API.replace("separacao-site","separacao-etiqueta") + '?p=' + encodeURIComponent(pedido) + '&t=' + encodeURIComponent(TOKEN) + '">Imprimir etiqueta dos Correios</a>' : '') + '<button class="btn" id="rv" style="background:#c0392b;color:#fff">Voltar para a lista</button><button class="btn" id="ra" style="background:#fff;color:#7a1710;border:2px solid #c0392b;font-size:15px">Abrir mesmo assim</button>';
-  document.getElementById("v").onclick = telaLista;
-  document.getElementById("rv").onclick = telaLista;
-  document.getElementById("ra").onclick = function(){ conf("Este pedido já foi separado. Só abra se precisar imprimir a etiqueta ou corrigir algo. Abrir mesmo assim?", abrir); };
+  function pinta(){
+    var h = '<button class="voltar" id="v">← Voltar</button>';
+    h += '<div style="background:#fff;border:3px solid #c0392b;border-radius:16px;padding:18px 16px;margin:12px 0">';
+    h += '<div style="font-size:26px;font-weight:800;color:#111">#' + esc(pedido) + '</div>';
+    h += '<div style="font-size:19px;font-weight:700;color:#444;margin:2px 0 14px">' + esc(j.cliente || "") + '</div>';
+    linhas.forEach(function(l){ h += '<div style="font-size:18px;font-weight:700;line-height:1.35;color:' + l.cor + ';padding:7px 0;border-top:1px solid #eee">● ' + esc(l.txt) + '</div>'; });
+    h += '<div style="margin-top:12px;background:#fff4d6;border:2px solid #d9a400;border-radius:12px;padding:12px 14px"><div style="font-size:14px;font-weight:800;color:#8a5a00;letter-spacing:.5px">PRÓXIMO PASSO</div><div style="font-size:19px;font-weight:800;color:#222;margin-top:4px;line-height:1.3">' + esc(proximo) + '</div></div>';
+    h += '</div>';
+    if (podeEtq) h += '<a class="btn c-etiqueta" id="etq" style="display:block;text-align:center;text-decoration:none;margin:0 0 10px" target="_blank" rel="noopener" href="' + urlEtq + '">Imprimir etiqueta dos Correios</a>';
+    h += '<button class="btn" id="rv" style="background:#c0392b;color:#fff">Voltar para a lista</button><button class="btn" id="ra" style="background:#fff;color:#7a1710;border:2px solid #c0392b;font-size:15px">Abrir mesmo assim</button>';
+    app.innerHTML = h;
+    document.getElementById("v").onclick = telaLista;
+    document.getElementById("rv").onclick = telaLista;
+    document.getElementById("ra").onclick = function(){ conf("Este pedido já foi separado. Só abra se precisar corrigir algo. Abrir mesmo assim?", abrir); };
+    var eb = document.getElementById("etq");
+    if (eb) eb.addEventListener("click", function(){
+      /* o servidor registra a impressão; aqui já mostramos na tela */
+      if (!linhas.some(function(l){ return /Etiqueta impressa/.test(l.txt); })) {
+        linhas = linhas.filter(function(l){ return !/Postado nos Correios/.test(l.txt); });
+        linhas.push({ cor: "#c2410c", txt: "Etiqueta impressa por " + (NOME || "você") + " agora" });
+        proximo = "Levar o pacote aos Correios para postar.";
+        setTimeout(pinta, 400);
+      }
+    });
+  }
+  pinta();
 }
 function desenhar(j){
   var fechado = (j.status === "enviado");
