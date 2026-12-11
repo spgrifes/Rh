@@ -251,7 +251,14 @@ function sepFeito(ped){
   }
   return ok;
 }
-function etqBtn(ped){ if (!sepFeito(ped)) return ""; return etqBtn0(ped); }
+/* etiqueta pronta e ainda não postada (vem do acompanhamento ou da lista "aguardando postagem") */
+function etqPronta(ped){
+  ped = String(ped); var ok = false;
+  (AGU || []).forEach(function(x){ if (String(x.pedido) === ped) ok = true; });
+  if (!ok && LJ) (LJ.acompanhamento || []).forEach(function(r){ if (String(r.pedido) === ped && r.codigo && (r.situacao === "nao_postado" || r.situacao === "etiqueta_expirada" || r.situacao === "etiqueta_recente")) ok = true; });
+  return ok;
+}
+function etqBtn(ped, sepd){ if (!(sepd || sepFeito(ped)) || !etqPronta(ped)) return ""; return etqBtn0(ped); }
 function etqBtn0(ped){ return '<a class="btn c-etiqueta" onclick="event.stopPropagation()" style="display:block;text-align:center;text-decoration:none;margin:8px 0 0" target="_blank" rel="noopener" href="' + API.replace("separacao-site","separacao-etiqueta") + '?p=' + encodeURIComponent(ped) + '&t=' + encodeURIComponent(TOKEN) + '">Imprimir etiqueta dos Correios</a>'; }
 function carregarAgu(){
   if (!TOKEN) return;
@@ -496,13 +503,14 @@ function linha(p){
   var pr = p.prioridade, ex = pr === "excursao" ? " exc" : pr === "motoboy" ? " mot" : "";
   var tg = pr ? '<span class="prio-tag' + ex + '">' + (pr === "retirada" ? "RETIRADA EM MÃOS · SEPARAR PRIMEIRO" : pr === "motoboy" ? "MOTOBOY · SEPARAR PRIMEIRO" : "EXCURSÃO · SEPARAR PRIMEIRO") + '</span><br>' : '';
   var sepd = (p.despacho && p.separado) ? '<span class="c" style="display:block;font-weight:700;color:#166534">' + (p.prioridade === "retirada" ? 'Já separado. Use o botão Envia pra loja.' : 'Já separado. Falta despachar.') + '</span>' : '';
+  var eb = ((p.separado || ["ok","liberado","enviado"].indexOf(p.status) >= 0)) ? (etqBtn(p.pedido, true) ? '<div style="padding:0 16px 14px">' + etqBtn(p.pedido, true) + '</div>' : "") : "";
   var btn = '<button class="pedido' + (pr ? " prio" + ex : "") + '" data-p="' + esc(p.pedido) + '"><div>' + tg + '<b>#' + esc(p.pedido) + '</b><span class="c">' + esc(p.cliente || "") + (p.fotos ? ' · ' + p.fotos + ' foto(s)' : '') + '</span>' + (p.compra ? '<span class="c" style="display:block">Compra em ' + esc(p.compra) + '</span>' : '') + embalou(p) + sepd + prob(p) + oc + '</div><span class="tag ' + esc(p.status) + '">' + esc(ROTULO[p.status] || p.status) + '</span></button>'
   if (p.despacho && p.separado && pr !== "retirada") {
     var tx = p.despacho === "motoboy" ? "Motoboy retirou" : "Pronto para despachar";
     var at = p.despacho === "motoboy" ? 'data-mot="' : 'data-exp="';
-    return '<div class="cx' + (pr ? " prio" + ex : "") + '">' + btn.replace('class="pedido' + (pr ? " prio" + ex : "") + '"', 'class="pedido"') + '<button class="btn c-despachar" ' + at + esc(p.pedido) + '" style="display:block;width:calc(100% - 32px);margin:0 16px 14px">' + tx + '</button></div>';
+    return '<div class="cx' + (pr ? " prio" + ex : "") + '">' + btn.replace('class="pedido' + (pr ? " prio" + ex : "") + '"', 'class="pedido"') + '<button class="btn c-despachar" ' + at + esc(p.pedido) + '" style="display:block;width:calc(100% - 32px);margin:0 16px 14px">' + tx + '</button>' + eb + '</div>';
   }
-  return btn;
+  return eb ? '<div class="cx">' + btn.replace('class="pedido" ', 'class="pedido" ') + eb + '</div>' : btn;
 }
 
 /* ---------- pedido ---------- */
