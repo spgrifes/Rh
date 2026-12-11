@@ -816,7 +816,7 @@ function pintarRet(j){
     dh.addEventListener("toggle", function(){ HIST_AB = dh.open; if (dh.open && (HIST_J === null || HIST_Q !== (RET_N.trim() || RET_Q.trim()))) carregarHist(); });
     if (dh.open && HIST_J === null) carregarHist();
   }
-  if (foco) { var fb = document.getElementById(foco); fb.focus(); try { fb.setSelectionRange(pos, pos); } catch(e){} }
+  if (foco) { var fb = document.getElementById(foco); window.REFOCO = 1; fb.value = (foco === "bqn" ? RET_N : RET_Q); fb.focus(); window.REFOCO = 0; try { fb.setSelectionRange(pos, pos); } catch(e){} }
   Array.prototype.forEach.call(app.querySelectorAll("button[data-r]"), function(b){
     b.onclick = function(){
       var acao = b.getAttribute("data-r"), ped = b.getAttribute("data-p");
