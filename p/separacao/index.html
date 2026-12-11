@@ -261,6 +261,7 @@ function etqBtn(ped, sepd){ if (!(sepd || sepFeito(ped)) || !etqPronta(ped)) ret
 /* 11/12/2026 (Fábio): ao tocar num campo de busca, o texto antigo é apagado */
 document.addEventListener("focusin", function(ev){
   var el = ev.target;
+  if (window.REFOCO) return;
   if (el && el.tagName === "INPUT" && (el.getAttribute("enterkeyhint") === "search" || el.id === "bqn" || el.id === "bq") && el.value) { el.value = ""; }
 });
 function etqBtn0(ped){ return '<a class="btn c-etiqueta" onclick="event.stopPropagation()" style="display:block;text-align:center;text-decoration:none;margin:8px 0 0" target="_blank" rel="noopener" href="' + API.replace("separacao-site","separacao-etiqueta") + '?p=' + encodeURIComponent(ped) + '&t=' + encodeURIComponent(TOKEN) + '">Imprimir etiqueta dos Correios</a>'; }
@@ -320,6 +321,7 @@ function pintarLista(j){
   LJ = j;
   if (VISAO) { if (VISAO === "acomp") pintarAcomp(); return; }
   var foco = document.activeElement && (document.activeElement.id === "lq" || document.activeElement.id === "lqn") ? document.activeElement.id : "", pos = foco ? document.activeElement.selectionStart : 0, rasc = foco ? document.activeElement.value : "";
+  if (foco) return; /* 11/12/2026: enquanto digita, NÃO repinta a tela (fechava o teclado e apagava o que digitava) */
   var atr = filtraLista(j.atrasados), fal = filtraLista(j.faltando), pen = filtraLista(j.pendentes), con = filtraLista(j.concluidos);
   var ehP = function(x){ return x.prioridade === "retirada" || x.prioridade === "motoboy" || x.prioridade === "excursao"; };
   var pesoP = function(x){ return x.prioridade === "excursao" ? 1 : 0; };
@@ -368,7 +370,7 @@ function pintarLista(j){
   lqn.onkeydown = function(e){ if (e.key === "Enter") acha("n"); };
   lq.onkeydown = function(e){ if (e.key === "Enter") acha("q"); };
   Array.prototype.forEach.call(app.querySelectorAll("[data-lupa]"), function(b){ b.onclick = function(){ acha(b.getAttribute("data-lupa")); }; });
-  if (foco) { var fe = document.getElementById(foco); fe.value = rasc; fe.focus(); try { fe.setSelectionRange(pos, pos); } catch(e){} }
+  if (foco) { var fe = document.getElementById(foco); window.REFOCO = 1; fe.value = rasc; fe.focus(); window.REFOCO = 0; try { fe.setSelectionRange(pos, pos); } catch(e){} }
   Array.prototype.forEach.call(app.querySelectorAll("[data-p]"), function(el){ el.onclick = function(){ telaPedido(el.getAttribute("data-p")); }; });
   Array.prototype.forEach.call(app.querySelectorAll("[data-mot]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); var ped = el.getAttribute("data-mot"); conf("Confirmar que o motoboy retirou o pedido #" + ped + "?", function(){ el.disabled = true; el.textContent = "Salvando..."; chamar("motoboy_retirou", { pedido: ped }).then(function(r){ if (r && r.ok) { guardar("sep_lista",""); ULT = ""; ULTH = ""; telaLista(); } else { el.disabled = false; el.textContent = "Motoboy retirou"; alert((r && r.erro) || "Não deu certo. Tente de novo."); } }); }); }; });
   Array.prototype.forEach.call(app.querySelectorAll("[data-exp]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); var ped = el.getAttribute("data-exp"); conf("Marcar o pedido #" + ped + " como PRONTO PARA DESPACHAR?", function(){ el.disabled = true; el.textContent = "Salvando..."; chamarR("pronto", { pedido: ped }).then(function(r){ if (r && r.ok) { guardar("sep_lista",""); ULT = ""; ULTH = ""; telaLista(); } else { el.disabled = false; el.textContent = "Pronto para despachar"; alert((r && r.erro) || "Não deu certo. Tente de novo."); } }); }); }; });
