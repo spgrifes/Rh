@@ -319,7 +319,7 @@ function pintarApp(h){
 function pintarLista(j){
   LJ = j;
   if (VISAO) { if (VISAO === "acomp") pintarAcomp(); return; }
-  var foco = document.activeElement && (document.activeElement.id === "lq" || document.activeElement.id === "lqn") ? document.activeElement.id : "", pos = foco ? document.activeElement.selectionStart : 0;
+  var foco = document.activeElement && (document.activeElement.id === "lq" || document.activeElement.id === "lqn") ? document.activeElement.id : "", pos = foco ? document.activeElement.selectionStart : 0, rasc = foco ? document.activeElement.value : "";
   var atr = filtraLista(j.atrasados), fal = filtraLista(j.faltando), pen = filtraLista(j.pendentes), con = filtraLista(j.concluidos);
   var ehP = function(x){ return x.prioridade === "retirada" || x.prioridade === "motoboy" || x.prioridade === "excursao"; };
   var pesoP = function(x){ return x.prioridade === "excursao" ? 1 : 0; };
@@ -368,7 +368,7 @@ function pintarLista(j){
   lqn.onkeydown = function(e){ if (e.key === "Enter") acha("n"); };
   lq.onkeydown = function(e){ if (e.key === "Enter") acha("q"); };
   Array.prototype.forEach.call(app.querySelectorAll("[data-lupa]"), function(b){ b.onclick = function(){ acha(b.getAttribute("data-lupa")); }; });
-  if (foco) { var fe = document.getElementById(foco); fe.focus(); try { fe.setSelectionRange(pos, pos); } catch(e){} }
+  if (foco) { var fe = document.getElementById(foco); fe.value = rasc; fe.focus(); try { fe.setSelectionRange(pos, pos); } catch(e){} }
   Array.prototype.forEach.call(app.querySelectorAll("[data-p]"), function(el){ el.onclick = function(){ telaPedido(el.getAttribute("data-p")); }; });
   Array.prototype.forEach.call(app.querySelectorAll("[data-mot]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); var ped = el.getAttribute("data-mot"); conf("Confirmar que o motoboy retirou o pedido #" + ped + "?", function(){ el.disabled = true; el.textContent = "Salvando..."; chamar("motoboy_retirou", { pedido: ped }).then(function(r){ if (r && r.ok) { guardar("sep_lista",""); ULT = ""; ULTH = ""; telaLista(); } else { el.disabled = false; el.textContent = "Motoboy retirou"; alert((r && r.erro) || "Não deu certo. Tente de novo."); } }); }); }; });
   Array.prototype.forEach.call(app.querySelectorAll("[data-exp]"), function(el){ el.onclick = function(ev){ ev.stopPropagation(); var ped = el.getAttribute("data-exp"); conf("Marcar o pedido #" + ped + " como PRONTO PARA DESPACHAR?", function(){ el.disabled = true; el.textContent = "Salvando..."; chamarR("pronto", { pedido: ped }).then(function(r){ if (r && r.ok) { guardar("sep_lista",""); ULT = ""; ULTH = ""; telaLista(); } else { el.disabled = false; el.textContent = "Pronto para despachar"; alert((r && r.erro) || "Não deu certo. Tente de novo."); } }); }); }; });
