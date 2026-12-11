@@ -240,7 +240,19 @@ function mostrarOcup(){
 }
 var LQ = "", LQN = "", LJ = null, ULTH = "";
 var AGU = null, AGU_T = 0;
-function etqBtn(ped){ return '<a class="btn c-etiqueta" onclick="event.stopPropagation()" style="display:block;text-align:center;text-decoration:none;margin:8px 0 0" target="_blank" rel="noopener" href="' + API.replace("separacao-site","separacao-etiqueta") + '?p=' + encodeURIComponent(ped) + '&t=' + encodeURIComponent(TOKEN) + '">Imprimir etiqueta dos Correios</a>'; }
+/* 11/12/2026 (Fábio): botão da etiqueta FORA do card só depois que a equipe marcou que já separou */
+function sepFeito(ped){
+  ped = String(ped);
+  var ok = false;
+  (AGU || []).forEach(function(x){ if (String(x.pedido) === ped) ok = true; });
+  if (!ok && LJ) {
+    (LJ.concluidos || []).forEach(function(x){ if (String(x.pedido) === ped) ok = true; });
+    (LJ.atrasados || []).concat(LJ.prioritarios || []).forEach(function(x){ if (String(x.pedido) === ped && (x.separado || (x.alerta && x.alerta.separado))) ok = true; });
+  }
+  return ok;
+}
+function etqBtn(ped){ if (!sepFeito(ped)) return ""; return etqBtn0(ped); }
+function etqBtn0(ped){ return '<a class="btn c-etiqueta" onclick="event.stopPropagation()" style="display:block;text-align:center;text-decoration:none;margin:8px 0 0" target="_blank" rel="noopener" href="' + API.replace("separacao-site","separacao-etiqueta") + '?p=' + encodeURIComponent(ped) + '&t=' + encodeURIComponent(TOKEN) + '">Imprimir etiqueta dos Correios</a>'; }
 function carregarAgu(){
   if (!TOKEN) return;
   fetch(API.replace("separacao-site","separacao-aviso") + "?a=aguardando&t=" + encodeURIComponent(TOKEN)).then(function(r){ return r.json(); }).then(function(r){
