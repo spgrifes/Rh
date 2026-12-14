@@ -49,7 +49,7 @@ label{display:block;font-size:14px;font-weight:600;margin:12px 0 6px}
 input[type=text],input[type=password]{width:100%;font-size:18px;padding:14px;border:2px solid #d8d5cd;border-radius:12px;background:#fff}
 .btn{display:block;width:100%;border:0;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:700;background:#111;color:#fff;margin-top:10px}
 .btn.gold{background:#d9b24c;color:#111}
-.btn.c-atualizar{background:#1d6fe0;color:#fff}.btn.c-foto{background:#0891b2;color:#fff}.btn.c-terminei{background:#1fa34a;color:#fff}.btn.c-faltou{background:#e8710a;color:#fff;border:0}.btn.c-abrir{background:#7c3aed;color:#fff}.btn.c-jasep{background:#14532d;color:#fff}.btn.c-etiqueta{background:#ffd500;color:#111}.btn.c-despachar{background:#4338ca;color:#fff}.btn.c-entregue{background:#65a30d;color:#fff}.btn.c-recebi{background:#92400e;color:#fff}.btn.c-desfazer{background:#6b7280;color:#fff;border:0}.btn.c-loja{background:#db2777;color:#fff}.btn.c-entrar{background:#e10600;color:#fff}
+.btn.c-atualizar{background:#1d6fe0;color:#fff}.btn.c-foto{background:#0891b2;color:#fff}.btn.c-terminei{background:#1fa34a;color:#fff}.btn.c-faltou{background:#e8710a;color:#fff;border:0}.btn.c-abrir{background:#7c3aed;color:#fff}.btn.c-jasep{background:#14532d;color:#fff}.btn.c-etiqueta{background:#ffd500;color:#111}.btn.c-despachar{background:#4338ca;color:#fff}.btn.c-entregue{background:#65a30d;color:#fff}.btn.c-recebi{background:#92400e;color:#fff}.btn.c-desfazer{background:#6b7280;color:#fff;border:0}.btn.c-loja{background:#db2777;color:#fff}.btn.c-entrar{background:#e10600;color:#fff}.btn.c-avisar{background:#0f766e;color:#fff}
 .btn.green{background:#1fa34a}
 .btn.ghost{background:#fff;color:#111;border:2px solid #111}
 .btn[disabled]{opacity:.5}
@@ -645,7 +645,7 @@ function desenhar(j){
   }
   h += '</div>';
   if (!fechado && j.status !== "conferindo") h += '<button class="btn c-terminei" id="fim"' + ((j.fotos || []).length ? '' : ' disabled') + '>Terminei de separar</button>';
-  if (!fechado && j.status === "faltou") h += '<div class="aviso info"><b>Faltou peça' + (j.funcionaria ? ' (marcado por ' + esc(j.funcionaria) + ')' : '') + '.</b> Ligue para o cliente e combine a troca por outra peça. Depois de separar a nova, tire as fotos e aperte Terminei.</div>';
+  if (!fechado && j.status === "faltou") h += '<div class="aviso info"><b>Faltou peça' + (j.funcionaria ? ' (marcado por ' + esc(j.funcionaria) + ')' : '') + '.</b> Ligue para o cliente e combine a troca por outra peça. Depois de separar a nova, tire as fotos e aperte Terminei.</div><button class="btn c-avisar" id="avisar">💬 Avisar cliente (pós-venda)</button><div class="dica">A mensagem sai pelo WhatsApp do pós-venda, não pelo seu. O cliente responde para o pós-venda.</div>';
   else if (!fechado && j.status !== "conferindo") h += '<button class="btn c-faltou" id="falta">Faltou peça</button>';
   app.innerHTML = h;
   document.getElementById("v").onclick = telaLista; mostrarOcup();
@@ -670,6 +670,17 @@ function desenhar(j){
     document.getElementById("arq").onchange = function(ev){ var inp = ev.target, fs = Array.prototype.slice.call(inp.files || []); if (!fs.length) return; inp.value = ""; conf("Confirmar o envio de " + fs.length + " foto" + (fs.length > 1 ? "s" : "") + " do pedido #" + j.pedido + "?", function(){ enviarFotos(j.pedido, fs); }, "Sim, enviar"); };
     var fim = document.getElementById("fim");
     if (fim) fim.onclick = function(){ conf("Confirmar que você TERMINOU de separar o pedido #" + j.pedido + " e que as fotos estão enviadas?", function(){ if (j.status === "faltou") chamar("faltou", { pedido: j.pedido, desfazer: true }).then(function(){ terminar(j.pedido); }); else terminar(j.pedido); }, "Sim, terminei"); };
+    var av = document.getElementById("avisar");
+    if (av) av.onclick = function(){
+      var peca = prompt("Qual peça acabou? (ex.: Camiseta polo preta M)");
+      if (!peca || peca.trim().length < 3) return;
+      if (!confirm("Avisar o cliente do pedido #" + j.pedido + " pelo pós-venda?\n\nPeça que acabou: " + peca.trim())) return;
+      av.disabled = true; av.textContent = "Enviando...";
+      fetch("https://cuiqmczhtcrrxafmzmhh.supabase.co/functions/v1/pv-substituir?a=avisar", { method: "POST", headers: { "Authorization": "Bearer " + TOKEN, "Content-Type": "application/json" }, body: JSON.stringify({ pedido: j.pedido, peca: peca.trim() }) })
+        .then(function(r){ return r.json().catch(function(){ return { ok:false, erro:"Resposta inesperada" }; }); })
+        .then(function(r){ if (r && r.ok) { alert("Cliente avisado pelo pós-venda. Ele responde para o pós-venda, não para você."); telaPedido(j.pedido); } else { av.disabled = false; av.textContent = "💬 Avisar cliente (pós-venda)"; alert((r && r.erro) || "Não deu certo. Tente de novo."); } })
+        .catch(function(){ av.disabled = false; av.textContent = "💬 Avisar cliente (pós-venda)"; alert("Sem internet. Tente de novo."); });
+    };
     var fl = document.getElementById("falta");
     if (fl) fl.onclick = function(){ conf("Marcar que faltou peça neste pedido?", function(){ fl.disabled = true; chamar("faltou", { pedido: j.pedido }).then(function(){ guardar("sep_lista",""); telaLista(); }); }); };
   }
