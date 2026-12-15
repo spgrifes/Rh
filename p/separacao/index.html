@@ -568,7 +568,33 @@ function telaPedido(pedido){
   });
 }
 /* ---------- aviso vermelho: pedido que já foi separado (a equipe não precisa decorar nada) ---------- */
-var LIBERADO = {};
+var LIBERADO = {}, EXTRA_RET = {};
+/* 15/12/2026 (Fábio): na tela do pedido já separado, motoboy mostra pago + endereço (Lalamove) e excursão mostra telefone com botão do WhatsApp */
+function boxExtra(p){
+  if (!p) return "";
+  var h = "";
+  if (p.tipo === "motoboy") {
+    if (p.pago_em) h += '<div style="font-size:15px;font-weight:700;color:#333;margin:10px 0 0">Pago: ' + esc(p.pago_em) + (p.pagou_com ? ' (' + esc(p.pagou_com) + ')' : '') + '</div>';
+    h += p.endereco
+      ? '<div style="background:#fff7ed;border:2px solid #fdba74;border-radius:12px;padding:12px 14px;margin-top:10px"><b style="display:block;font-size:13px;color:#8a3b00">ENDEREÇO DE ENTREGA (colocar no Lalamove)</b><span style="display:block;font-size:17px;color:#111;margin:4px 0 8px">' + esc(p.endereco) + '</span><button class="btn" style="font-size:14px;padding:10px" data-end="' + esc(p.endereco) + '" onclick="try{navigator.clipboard.writeText(this.getAttribute(\'data-end\'));this.textContent=\'Copiado!\';}catch(e){}">Copiar endereço</button></div>'
+      : '<div style="font-size:13px;color:#b45309;margin-top:10px">Endereço de entrega não carregou. Abra o pedido no site.</div>';
+  } else if (p.tipo === "excursao") {
+    h += p.zap
+      ? '<div style="background:#ecfdf5;border:2px solid #6ee7b7;border-radius:12px;padding:12px 14px;margin-top:10px"><b style="display:block;font-size:13px;color:#065f46">TELEFONE DO CLIENTE</b><span style="display:block;font-size:17px;color:#111;margin:4px 0 8px">' + esc(p.telefone) + '</span><a class="btn" style="display:block;text-align:center;text-decoration:none;background:#25d366;color:#fff;font-size:14px;padding:10px" target="_blank" rel="noopener" href="https://wa.me/' + esc(p.zap) + '">Chamar no WhatsApp</a></div>'
+      : '<div style="font-size:13px;color:#b45309;margin-top:10px">Telefone do cliente não carregou. Abra o pedido no site.</div>';
+  }
+  return h;
+}
+function carregarExtra(pedido){
+  function ach(j, lista){ var a = (j && (j[lista] || [])) || []; for (var i = 0; i < a.length; i++) if (String(a[i].pedido) === String(pedido)) return a[i]; return null; }
+  function pinta(p){ EXTRA_RET[pedido] = p || { tipo: "" }; var el = document.getElementById("extra-ret"); if (el && PEDIDO === pedido) el.innerHTML = boxExtra(EXTRA_RET[pedido]); }
+  if (EXTRA_RET[pedido]) return pinta(EXTRA_RET[pedido]);
+  chamarR("historico", { q: String(pedido) }).then(function(j){
+    var p = ach(j, "prontos");
+    if (p) return pinta(p);
+    chamarR("lista").then(function(l){ pinta(ach(l, "aguardando") || ach(l, "prontos") || ach(l, "entregues")); });
+  });
+}
 function avisoRepetido(pedido, j, ja, abrir){
   /* 11/12/2026 (Fábio): tela do pedido já separado = número e nome em cima, histórico em linhas coloridas e o PRÓXIMO PASSO */
   var hist = ja.hist || null;
@@ -587,11 +613,13 @@ function avisoRepetido(pedido, j, ja, abrir){
     h += '<div style="font-size:26px;font-weight:800;color:#111">#' + esc(pedido) + '</div>';
     h += '<div style="font-size:19px;font-weight:700;color:#444;margin:2px 0 14px">' + esc(j.cliente || "") + '</div>';
     linhas.forEach(function(l){ h += '<div style="font-size:18px;font-weight:700;line-height:1.35;color:' + l.cor + ';padding:7px 0;border-top:1px solid #eee">● ' + esc(l.txt) + '</div>'; });
+    h += '<div id="extra-ret">' + boxExtra(EXTRA_RET[pedido]) + '</div>';
     h += '<div style="margin-top:12px;background:#fff4d6;border:2px solid #d9a400;border-radius:12px;padding:12px 14px"><div style="font-size:14px;font-weight:800;color:#8a5a00;letter-spacing:.5px">PRÓXIMO PASSO</div><div style="font-size:19px;font-weight:800;color:#222;margin-top:4px;line-height:1.3">' + esc(proximo) + '</div></div>';
     h += '</div>';
     if (podeEtq) h += '<a class="btn c-etiqueta" id="etq" style="display:block;text-align:center;text-decoration:none;margin:0 0 10px" target="_blank" rel="noopener" href="' + urlEtq + '">Imprimir etiqueta dos Correios</a>';
     h += '<button class="btn" id="rv" style="background:#c0392b;color:#fff">Voltar para a lista</button><button class="btn" id="ra" style="background:#fff;color:#7a1710;border:2px solid #c0392b;font-size:15px">Abrir mesmo assim</button>';
     app.innerHTML = h;
+    carregarExtra(pedido);
     document.getElementById("v").onclick = telaLista;
     document.getElementById("rv").onclick = telaLista;
     document.getElementById("ra").onclick = function(){ conf("Este pedido já foi separado. Só abra se precisar corrigir algo. Abrir mesmo assim?", abrir); };
