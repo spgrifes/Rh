@@ -768,7 +768,11 @@ function linhaRet(p, tipo){
   if (p.pronto_em) rg.push('Despachado: ' + esc(p.pronto_por || "?") + ', ' + esc(p.pronto_em));
   if (p.recebido_em) rg.push('Recebido na loja: ' + esc(p.recebido_por || "?") + ', ' + esc(p.recebido_em));
   if (p.entregue_em) rg.push('Entregue: ' + esc(p.entregue_por || "?") + ', ' + esc(p.entregue_em));
+  if (p.tipo === "motoboy" && p.pago_em) rg.unshift('Pago: ' + esc(p.pago_em) + (p.pagou_com ? ' (' + esc(p.pagou_com) + ')' : ''));
   var info = rg.length ? '<span style="display:block;font-size:11px;line-height:1.5;color:#777;margin-top:6px">' + rg.join('<br>') + '</span>' : '';
+  if (p.tipo === "motoboy" && tipo !== "entregue") info += p.endereco
+    ? '<div style="background:#fff7ed;border:1px solid #fdba74;border-radius:10px;padding:10px 12px;margin-top:8px"><b style="display:block;font-size:12px;color:#8a3b00">ENDEREÇO DE ENTREGA (colocar no Lalamove)</b><span style="display:block;font-size:15px;color:#111;margin:4px 0 8px">' + esc(p.endereco) + '</span><button class="btn" style="font-size:14px;padding:10px" data-end="' + esc(p.endereco) + '" onclick="try{navigator.clipboard.writeText(this.getAttribute(\'data-end\'));this.textContent=\'Copiado!\';}catch(e){}">Copiar endereço</button></div>'
+    : '<span style="display:block;font-size:12px;color:#8a6500;margin-top:6px">Endereço de entrega não carregou. Abra o pedido no site.</span>';
   if (tipo === "entregue" && p.foto) info += '<a class="c" style="display:block;font-size:12px" target="_blank" href="' + esc(p.foto) + '">Ver foto da entrega</a>';
   if (tipo === "pronto" && !p.recebido_em && PERFIL !== "retirada") info += '<span style="display:block;font-size:11px;color:#8a6500;margin-top:4px">Ainda não confirmado pela loja</span>';
   var bt = '';
