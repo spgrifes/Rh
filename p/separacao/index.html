@@ -673,7 +673,7 @@ function desenhar(j){
   }
   h += '</div>';
   if (!fechado && j.status !== "conferindo") h += '<button class="btn c-terminei" id="fim"' + ((j.fotos || []).length ? '' : ' disabled') + '>Terminei de separar</button>';
-  if (!fechado && j.status === "faltou") h += '<div class="aviso info"><b>Faltou peça' + (j.funcionaria ? ' (marcado por ' + esc(j.funcionaria) + ')' : '') + '.</b> Ligue para o cliente e combine a troca por outra peça. Depois de separar a nova, tire as fotos e aperte Terminei.</div><button class="btn c-avisar" id="avisar">💬 Avisar cliente (pós-venda)</button><div class="dica">A mensagem sai pelo WhatsApp do pós-venda, não pelo seu. O cliente responde para o pós-venda.</div>';
+  if (!fechado && j.status === "faltou") h += '<div class="aviso info"><b>Faltou peça' + (j.funcionaria ? ' (marcado por ' + esc(j.funcionaria) + ')' : '') + '.</b> Ligue para o cliente e combine a troca por outra peça. Depois de separar a nova, tire as fotos e aperte Terminei.</div><a class="btn" id="zapfalta" style="display:block;text-align:center;text-decoration:none;background:#0b7a3b;color:#fff;opacity:.6" href="#" target="_blank" rel="noopener">WhatsApp do cliente (carregando...)</a>';
   else if (!fechado && j.status !== "conferindo") h += '<button class="btn c-faltou" id="falta">Faltou peça</button>';
   app.innerHTML = h;
   document.getElementById("v").onclick = telaLista; mostrarOcup();
@@ -698,6 +698,18 @@ function desenhar(j){
     document.getElementById("arq").onchange = function(ev){ var inp = ev.target, fs = Array.prototype.slice.call(inp.files || []); if (!fs.length) return; inp.value = ""; conf("Confirmar o envio de " + fs.length + " foto" + (fs.length > 1 ? "s" : "") + " do pedido #" + j.pedido + "?", function(){ enviarFotos(j.pedido, fs); }, "Sim, enviar"); };
     var fim = document.getElementById("fim");
     if (fim) fim.onclick = function(){ conf("Confirmar que você TERMINOU de separar o pedido #" + j.pedido + " e que as fotos estão enviadas?", function(){ if (j.status === "faltou") chamar("faltou", { pedido: j.pedido, desfazer: true }).then(function(){ terminar(j.pedido); }); else terminar(j.pedido); }, "Sim, terminei"); };
+    var zf = document.getElementById("zapfalta");
+    if (zf) {
+      /* 15/12/2026 (Fábio): no "faltou peça" o botão vira WhatsApp do cliente com a mensagem pronta */
+      fetch(API.replace("separacao-site","separacao-fones"), { method: "POST", headers: { "Authorization": "Bearer " + TOKEN, "Content-Type": "application/json" }, body: JSON.stringify({ ids: [j.pedido] }) })
+        .then(function(r){ return r.json(); }).then(function(r){
+          var f = r && r.ok && r.fones && r.fones[j.pedido];
+          if (!f || !f.z) { zf.textContent = "Telefone do cliente não encontrado. Abra o pedido no site."; zf.removeAttribute("href"); return; }
+          var base = String(f.z).split("?text=")[0];
+          var msg = "Oi, vim falar do seu pedido #" + j.pedido + ". Preciso substituir uma peça que faltou aqui na hora de separar para você. Você consegue me atender agora?";
+          zf.href = base + "?text=" + encodeURIComponent(msg); zf.style.opacity = "1"; zf.textContent = "WhatsApp do cliente";
+        }).catch(function(){ zf.textContent = "Sem internet. Atualize a tela."; });
+    }
     var av = document.getElementById("avisar");
     if (av) av.onclick = function(){
       var peca = prompt("Qual peça acabou? (ex.: Camiseta polo preta M)");
