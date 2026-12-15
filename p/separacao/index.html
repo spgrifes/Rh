@@ -862,7 +862,7 @@ function pintarRet(j){
     var tot = ((j.prontos_total != null) ? j.prontos_total : 0) + (j.entregues || []).length, abre = HIST_AB || !!RET_Q.trim() || !!RET_N.trim();
     h += '<details id="hist" style="margin-top:18px"' + (abre ? ' open' : '') + '><summary style="font-size:20px;font-weight:700;cursor:pointer;padding:10px 0">Histórico: já despachados (' + tot + ')</summary><div id="histc">' + histHtml() + '</div></details>';
   }
-  if (entr.length && PERFIL === "retirada") { h += '<h2>Entregues hoje (' + entr.length + ')</h2>'; entr.forEach(function(p){ h += linhaRet(p, "entregue"); }); }
+  if (entr.length && PERFIL === "retirada") { h += '<details id="entd" style="margin-top:18px"' + (window.ENT_AB ? ' open' : '') + ' ontoggle="window.ENT_AB=this.open"><summary style="font-size:20px;font-weight:700;cursor:pointer;padding:10px 0">Já entregues hoje (' + entr.length + ')</summary>'; entr.forEach(function(p){ h += linhaRet(p, "entregue"); }); h += '</details>'; }
   if (foco) {
     /* 11/12/2026: enquanto digita na busca, NÃO troca o campo (a troca apagava o número e tirava o foco); só a lista é atualizada */
     var tt = document.createElement("div"); tt.innerHTML = h;
