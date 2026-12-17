@@ -800,13 +800,23 @@ function iniciar(){
     if (j && j.ok) PERFIL = j.perfil || "separacao"; if (j && j.ok && j.perfil === "retirada") telaRetirada(); else if (j && j.erro === "sessao") return; else telaLista();
   });
 }
-var RET_AUTO = null, PERFIL = "separacao";
+var RET_AUTO = null, PERFIL = "separacao", RET_OK = 0;
+/* 17/12/2026 (Fabio): a lista de despacho da Nara ficou parada e so voltou depois de sair e entrar. Agora atualiza sozinha ao voltar para a tela, ao voltar a internet e a cada 8 s. */
+function _atualizaRet(){ if (TOKEN && RET_AUTO && !document.hidden) carregarRet(true); }
+document.addEventListener("visibilitychange", _atualizaRet);
+window.addEventListener("focus", _atualizaRet);
+window.addEventListener("online", _atualizaRet);
+window.addEventListener("pageshow", _atualizaRet);
+/* se saiu uma versao nova do Play, a pagina aberta recarrega sozinha (so quando nao ha botao em andamento) */
+var BUILD = "20261217b";
+setInterval(function(){ if (document.hidden || document.querySelector("button[disabled]")) return; fetch("index.html?cb=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.text(); }).then(function(t){ var m = /var BUILD = "([^"]+)"/.exec(t); if (m && m[1] !== BUILD) location.reload(); }).catch(function(){}); }, 120000);
 function telaRetirada(){
   cabecalho();
   if (AUTO) { clearInterval(AUTO); AUTO = null; }
   if (RET_AUTO) clearInterval(RET_AUTO);
-  RET_AUTO = setInterval(function(){ if (!document.hidden && TOKEN && !document.querySelector("button[disabled]")) carregarRet(true); }, 8000);
+  RET_AUTO = setInterval(function(){ if (!document.hidden && TOKEN && (!document.querySelector("button[disabled]") || Date.now() - RET_OK > 20000)) carregarRet(true); }, 8000);
   var c = ler("ret_lista");
+  if (c && Date.now() - (+ler("ret_lista_t") || 0) > 60000) c = ""; /* 17/12: lista guardada com mais de 1 min nao e mostrada (aparecia pedido velho) */
   if (c) { try { pintarRet(JSON.parse(c)); } catch(e){ c = ""; } }
   if (!c) app.innerHTML = '<div class="vazio">Carregando pedidos de retirada...</div>';
   carregarRet(false);
@@ -814,7 +824,7 @@ function telaRetirada(){
 function carregarRet(silencio){
   chamarR("lista").then(function(j){
     if (!j.ok) { if (!silencio) app.innerHTML = '<div class="card err">' + esc(j.erro || "Erro") + '</div><button class="btn" id="t">Tentar de novo</button>'; var t = document.getElementById("t"); if (t) t.onclick = telaRetirada; return; }
-    var tj = JSON.stringify(j); guardar("ret_lista", tj); if (silencio && tj === RET_ULT) return; RET_ULT = tj; pintarRet(j);
+    var tj = JSON.stringify(j); guardar("ret_lista", tj); guardar("ret_lista_t", String(Date.now())); RET_OK = Date.now(); if (silencio && tj === RET_ULT) return; RET_ULT = tj; pintarRet(j);
   });
 }
 function linhaRet(p, tipo){
