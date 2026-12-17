@@ -853,6 +853,47 @@ function filtraRet(lista){
   var q = semAcento(RET_Q).trim(), n = RET_N.trim(); if (!q && !n) return lista;
   return lista.filter(function(p){ return (!n || String(p.pedido).indexOf(n) >= 0) && (!q || semAcento(p.cliente || "").indexOf(q) >= 0); });
 }
+/* 17/12/2026: abas da loja. O dia de envio vem do "Despachado" (pronto_em, formato DD/MM hh:mm). */
+function dmDe(t){
+  var m = /(\d{2})\/(\d{2})\D+(\d{2}):(\d{2})/.exec(String(t || "")); if (!m) return { d: "", k: 0 };
+  var mes = +m[2]; if (mes < 6 && new Date().getMonth() >= 6) mes += 12;
+  return { d: m[1] + "/" + m[2], k: mes * 1e6 + (+m[1]) * 1e4 + (+m[3]) * 100 + (+m[4]) };
+}
+function diaSPdm(off){ return new Date(Date.now() - (off || 0) * 864e5).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" }); }
+function grupoLoja(prontos, entr){
+  var hoje = diaSPdm(0), ontem = diaSPdm(1), G = { hf: [], hr: [], on: [], onf: [], onr: [], an: [] };
+  var ord = function(a, b){ return dmDe(a.pronto_em).k - dmDe(b.pronto_em).k; };
+  prontos.forEach(function(p){
+    var d = dmDe(p.pronto_em).d;
+    if (d === hoje) (p.recebido_em ? G.hr : G.hf).push(p);
+    else if (d === ontem) { G.on.push(p); (p.recebido_em ? G.onr : G.onf).push(p); }
+    else G.an.push(p);
+  });
+  /* entregues hoje que foram despachados hoje contam como "já recebidos hoje" */
+  (entr || []).forEach(function(p){ if (dmDe(p.pronto_em).d === hoje) { p._ent = 1; G.hr.push(p); } });
+  [G.hf, G.hr, G.on, G.onf, G.onr, G.an].forEach(function(l){ l.sort(ord); });
+  return G;
+}
+function abaLoja(t, G, j){
+  var h = "", lin = function(l){ return l.map(function(p){ return linhaRet(p, p._ent ? "entregue" : "pronto"); }).join(""); };
+  if (t === "hf") {
+    h += '<h2>Despachados hoje, falta você confirmar que recebeu (' + G.hf.length + ')</h2>';
+    h += G.hf.length ? lin(G.hf) : '<div class="vazio">Nenhum. Tudo que veio hoje já foi recebido.</div>';
+  } else if (t === "hr") {
+    h += '<h2>Despachados hoje e já recebidos (' + G.hr.length + ')</h2>';
+    h += G.hr.length ? lin(G.hr) : '<div class="vazio">Nenhum ainda.</div>';
+  } else if (t === "on") {
+    h += '<h2>Despachados ontem: falta receber (' + G.onf.length + ')</h2>';
+    h += G.onf.length ? lin(G.onf) : '<div class="vazio">Nenhum.</div>';
+    h += '<h2>Despachados ontem: já recebidos (' + G.onr.length + ')</h2>';
+    h += G.onr.length ? lin(G.onr) : '<div class="vazio">Nenhum.</div>';
+  } else {
+    h += '<h2>Despachados antes de ontem (' + G.an.length + ')</h2>';
+    h += G.an.length ? lin(G.an) : '<div class="vazio">Nenhum.</div>';
+    if (j && j.prontos_antigos) h += '<div class="vazio">Mais ' + j.prontos_antigos + ' pedidos com mais de 3 dias ficam guardados e não aparecem aqui.</div>';
+  }
+  return h;
+}
 function pintarRet(j){
   RET_J = j;
   var foco = document.activeElement && (document.activeElement.id === "bq" || document.activeElement.id === "bqn") ? document.activeElement.id : "", pos = foco ? document.activeElement.selectionStart : 0;
@@ -866,9 +907,14 @@ function pintarRet(j){
     aguard.forEach(function(p){ h += linhaRet(p, "aguardando"); });
   }
   if (PERFIL === "retirada") {
-    h += '<h2>Disponíveis para o cliente retirar (' + prontos.length + ')</h2>';
-    if (!prontos.length) h += '<div class="vazio">Nenhum.</div>';
-    prontos.forEach(function(p){ h += linhaRet(p, "pronto"); });
+    /* 17/12/2026 (Fábio): a loja vê abas por dia de envio e por situação, sempre em ordem de envio (o mais antigo primeiro) */
+    var G = grupoLoja(prontos, entr), LT = window.LOJA_TAB || "hf";
+    var abas = [["hf", "Hoje: falta receber", G.hf.length, G.hf.length ? "#b45309" : "#2e8b57"], ["hr", "Hoje: já recebidos", G.hr.length, "#2e8b57"], ["on", "Ontem", G.on.length, G.onf.length ? "#b45309" : "#555"], ["an", "Mais antigos", G.an.length, "#555"]];
+    h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">' + abas.map(function(a){
+      var ativa = a[0] === LT;
+      return '<button type="button" data-tab="' + a[0] + '" style="font-size:15px;font-weight:700;padding:12px 8px;border-radius:12px;cursor:pointer;border:2px solid ' + a[3] + ';background:' + (ativa ? a[3] : '#fff') + ';color:' + (ativa ? '#fff' : a[3]) + '">' + a[1] + '<span style="display:block;font-size:22px">' + a[2] + '</span></button>';
+    }).join("") + '</div>';
+    h += '<div id="abac">' + abaLoja(LT, G, j) + '</div>';
   } else {
     /* separação: histórico dos já despachados fica fechado e só é buscado quando a pessoa abre (02/12/2026) */
     var tot = ((j.prontos_total != null) ? j.prontos_total : 0) + (j.entregues || []).length, abre = HIST_AB || !!RET_Q.trim() || !!RET_N.trim();
@@ -889,6 +935,7 @@ function pintarRet(j){
     } else pintarApp(h);
   } else pintarApp(h);
   document.getElementById("at").onclick = function(){ this.textContent = "Atualizando..."; carregarRet(false); };
+  Array.prototype.forEach.call(app.querySelectorAll("button[data-tab]"), function(b){ b.onclick = function(){ window.LOJA_TAB = b.getAttribute("data-tab"); pintarRet(RET_J); }; });
   var vt = document.getElementById("vt"); if (vt) vt.onclick = telaLista;
   var bq = document.getElementById("bq");
   var bqn = document.getElementById("bqn");
