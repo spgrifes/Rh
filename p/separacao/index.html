@@ -317,8 +317,24 @@ function pintarApp(h){
   if (window.DECORAR_JA) window.DECORAR_JA();
   if (y) window.scrollTo(0, y);
 }
+/* 17/12/2026 (Fábio): total de peças do pedido aparece no card, antes de abrir. Vem de uma função à parte e fica guardado. */
+var PECAS = {}, PECAS_BUSCA = 0;
+try { PECAS = JSON.parse(ler("sep_pecas") || "{}") || {}; } catch(e){ PECAS = {}; }
+function garantePecas(j){
+  var falta = [];
+  ["prioritarios","atrasados","faltando","pendentes","concluidos"].forEach(function(k){ (j[k] || []).forEach(function(x){ var id = String(x.pedido); if (/^\d+$/.test(id) && PECAS[id] == null && falta.indexOf(id) < 0) falta.push(id); }); });
+  if (!falta.length || Date.now() - PECAS_BUSCA < 4000) return;
+  PECAS_BUSCA = Date.now();
+  fetch(API.replace("separacao-site","separacao-pecas") + "?t=" + encodeURIComponent(TOKEN) + "&ids=" + falta.slice(0, 300).join(","))
+    .then(function(r){ return r.json(); }).then(function(r){
+      if (!r || !r.ok) return;
+      var novo = false; Object.keys(r.pecas || {}).forEach(function(k){ if (PECAS[k] !== r.pecas[k]) { PECAS[k] = r.pecas[k]; novo = true; } });
+      if (novo) { guardar("sep_pecas", JSON.stringify(PECAS)); if (!PEDIDO && !VISAO && LJ) { var f = document.activeElement && (document.activeElement.id === "lq" || document.activeElement.id === "lqn"); if (!f) pintarLista(LJ); } }
+    }).catch(function(){});
+}
+function tagPecas(p){ var n = PECAS[String(p.pedido)]; return n != null ? ' <span class="tag" style="background:#e0e7ff;color:#3730a3;margin-left:6px">' + n + (n === 1 ? ' peça' : ' peças') + '</span>' : ''; }
 function pintarLista(j){
-  LJ = j;
+  LJ = j; garantePecas(j);
   if (VISAO) { if (VISAO === "acomp") pintarAcomp(); return; }
   var foco = document.activeElement && (document.activeElement.id === "lq" || document.activeElement.id === "lqn") ? document.activeElement.id : "", pos = foco ? document.activeElement.selectionStart : 0, rasc = foco ? document.activeElement.value : "";
   if (foco) return; /* 11/12/2026: enquanto digita, NÃO repinta a tela (fechava o teclado e apagava o que digitava) */
@@ -484,7 +500,7 @@ function blocoAtrasados(l){
     return '<a class="btn c-etiqueta" style="display:block;text-align:center;text-decoration:none;margin:8px 0" target="_blank" rel="noopener" href="' + eu + '">Imprimir etiqueta dos Correios</a>';
   }
   function cabeca(p, a){
-    return '<b>#' + esc(p.pedido) + '</b><span class="c">' + esc(p.cliente || "") + '</span>' +
+    return '<b>#' + esc(p.pedido) + '</b>' + tagPecas(p) + '<span class="c">' + esc(p.cliente || "") + '</span>' +
       '<span class="d">Etiqueta de ' + esc(a.etiqueta || "") + (Number(a.dias) >= 1 ? ' · há ' + esc(a.dias) + ' dia' + (Number(a.dias) === 1 ? '' : 's') + ' sem postar' : ' · ainda não postada') + '</span>' + (a.pago ? '<span style="display:block;font-size:13px;color:#555;margin-top:4px">Pedido pago em ' + esc(a.pago) + '</span>' : '') +
       (a.codigo ? '<span class="s">Rastreio: <b style="font-size:14px">' + esc(a.codigo) + '</b></span>' : '');
   }
