@@ -332,7 +332,7 @@ function garantePecas(j){
       if (novo) { guardar("sep_pecas", JSON.stringify(PECAS)); if (!PEDIDO && !VISAO && LJ) { var f = document.activeElement && (document.activeElement.id === "lq" || document.activeElement.id === "lqn"); if (!f) pintarLista(LJ); } }
     }).catch(function(){});
 }
-function tagPecas(p){ var n = PECAS[String(p.pedido)]; return n != null ? ' <span class="tag" style="background:#e0e7ff;color:#3730a3;margin-left:6px">' + n + (n === 1 ? ' peça' : ' peças') + '</span>' : ''; }
+function tagPecas(p){ var n = PECAS[String(p.pedido)]; return n != null ? ' <span class="tag" style="background:#e0e7ff;color:#3730a3;margin:0 0 8px 6px;padding:3px 10px;font-size:14px;vertical-align:middle">' + n + (n === 1 ? ' peça' : ' peças') + '</span>' : ''; }
 function pintarLista(j){
   LJ = j; garantePecas(j);
   if (VISAO) { if (VISAO === "acomp") pintarAcomp(); return; }
